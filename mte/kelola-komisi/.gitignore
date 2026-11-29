@@ -1,0 +1,15 @@
+# Konfigurasi database & SMTP (berisi kredensial)
+config/database.php
+config/smtp.php
+
+# File upload mahasiswa & template (data runtime)
+uploads/mahasiswa/
+uploads/templates/
+
+# Jangan masukkan file OS/IDE
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
