@@ -33,9 +33,20 @@ function base_url(string $path = ''): string {
         if ($base === null) {
             $base = rtrim(dirname($scriptName), '/');
         }
+        // Jika diakses lewat alias /mte/komisi, pertahankan prefix /komisi
+        $reqPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
+        if (preg_match('#^(.*?/komisi)(?:/|$)#', $reqPath, $m)) {
+            $base = rtrim($m[1], '/');
+        }
     }
     $path = ltrim($path, '/');
-    return $path === '' ? ($base === '' ? '/' : $base) : $base . '/' . $path;
+    if ($path === '') {
+        return $base === '' ? '/' : $base . '/';
+    }
+    if ($path[0] === '?') {
+        return ($base === '' ? '/' : $base . '/') . $path;
+    }
+    return $base . '/' . $path;
 }
 
 function current_user(): ?array {
@@ -45,7 +56,7 @@ function current_user(): ?array {
 function require_login(): array {
     $user = current_user();
     if (!$user) {
-        header('Location: ' . base_url('index.php'));
+        header('Location: ' . base_url(''));
         exit;
     }
     return $user;

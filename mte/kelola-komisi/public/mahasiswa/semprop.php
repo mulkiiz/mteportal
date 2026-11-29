@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('DELETE FROM mte_tesis_semprop WHERE id = ?')->execute([$sid]);
             set_flash('success', 'Usulan Semprop dihapus.');
         }
-        header('Location: semprop.php');
+        header('Location: semprop');
         exit;
     }
 
@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         }
-        header('Location: semprop.php');
+        header('Location: semprop');
         exit;
     }
 
@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 set_flash('success', 'BA bertanda tangan berhasil diunggah ke portal. Menunggu Bapendik menginput nilai.');
             }
         }
-        header('Location: semprop.php');
+        header('Location: semprop');
         exit;
     }
 }
@@ -156,15 +156,15 @@ require_once __DIR__ . '/../../includes/header.php';
         <?php endif; ?>
 
         <div class="d-flex flex-wrap gap-2 mb-2">
-          <a href="download.php?type=naskah_semprop&id=<?= (int)$s['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Naskah</a>
-          <a href="download.php?type=form_semprop&id=<?= (int)$s['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Persetujuan</a>
+          <a href="download?type=naskah_semprop&id=<?= (int)$s['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Naskah</a>
+          <a href="download?type=form_semprop&id=<?= (int)$s['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Persetujuan</a>
           <?php if (in_array($s['status'], ['BA Terbit - Siap Semprop', 'BA Diunggah - Menunggu Nilai Bapendik', 'Selesai'], true)): ?>
-            <a href="../bapendik/cetak_ba_semprop.php?id=<?= (int)$s['id'] ?>" target="_blank" class="btn btn-primary btn-sm fw-semibold">
+            <a href="../bapendik/cetak_ba_semprop?id=<?= (int)$s['id'] ?>" target="_blank" class="btn btn-primary btn-sm fw-semibold">
               <i class="bi bi-printer me-1"></i>Cetak / Unduh BA Semprop
             </a>
           <?php endif; ?>
           <?php if (!empty($s['file_ba_ttd'])): ?>
-            <a href="download.php?type=ba_ttd&id=<?= (int)$s['id'] ?>" class="btn btn-outline-success btn-sm">Unduh BA Bertanda Tangan</a>
+            <a href="download?type=ba_ttd&id=<?= (int)$s['id'] ?>" class="btn btn-outline-success btn-sm">Unduh BA Bertanda Tangan</a>
           <?php endif; ?>
           <form method="post" class="ms-auto" onsubmit="return confirm('Hapus usulan Semprop ini?');">
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">

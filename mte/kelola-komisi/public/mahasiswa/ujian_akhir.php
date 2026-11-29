@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('DELETE FROM mte_tesis_ujian_akhir WHERE id = ?')->execute([$uid]);
             set_flash('success', 'Usulan Ujian Akhir dihapus.');
         }
-        header('Location: ujian_akhir.php');
+        header('Location: ujian_akhir');
         exit;
     }
 
@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 set_flash('success', 'Usulan Ujian Akhir dikirim ke Bapendik untuk penerbitan Nomor BA.');
             }
         }
-        header('Location: ujian_akhir.php');
+        header('Location: ujian_akhir');
         exit;
     }
 
@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 set_flash('success', 'BA Ujian Akhir bertanda tangan berhasil diunggah. Menunggu Bapendik menginput nilai.');
             }
         }
-        header('Location: ujian_akhir.php');
+        header('Location: ujian_akhir');
         exit;
     }
 }
@@ -177,26 +177,26 @@ require_once __DIR__ . '/../../includes/header.php';
         <?php endif; ?>
 
         <div class="d-flex flex-wrap gap-2 mb-2">
-          <a href="download.php?type=form_ujian&id=<?= (int)$u['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh FTS-3A</a>
+          <a href="download?type=form_ujian&id=<?= (int)$u['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh FTS-3A</a>
           <?php if (!empty($u['file_sertifikat_step'])): ?>
-            <a href="download.php?type=step_ujian&id=<?= (int)$u['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh STEP</a>
+            <a href="download?type=step_ujian&id=<?= (int)$u['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh STEP</a>
           <?php endif; ?>
           <?php if (!empty($u['file_artikel_fnt3'])): ?>
-            <a href="download.php?type=artikel_ujian&id=<?= (int)$u['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Artikel FNT-3</a>
+            <a href="download?type=artikel_ujian&id=<?= (int)$u['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Artikel FNT-3</a>
           <?php endif; ?>
           <?php if (!empty($u['file_bukti_publikasi'])): ?>
-            <a href="download.php?type=publikasi_ujian&id=<?= (int)$u['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Bukti Publikasi</a>
+            <a href="download?type=publikasi_ujian&id=<?= (int)$u['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Bukti Publikasi</a>
           <?php endif; ?>
           <?php if (!empty($u['file_naskah'])): ?>
-            <a href="download.php?type=naskah_ujian&id=<?= (int)$u['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Naskah</a>
+            <a href="download?type=naskah_ujian&id=<?= (int)$u['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Naskah</a>
           <?php endif; ?>
           <?php if (in_array($u['status'], ['BA Terbit - Siap Ujian Akhir', 'BA Diunggah - Menunggu Nilai Bapendik', 'Selesai'], true)): ?>
-            <a href="../bapendik/cetak_ba_ujian_akhir.php?id=<?= (int)$u['id'] ?>" target="_blank" class="btn btn-primary btn-sm fw-semibold">
+            <a href="../bapendik/cetak_ba_ujian_akhir?id=<?= (int)$u['id'] ?>" target="_blank" class="btn btn-primary btn-sm fw-semibold">
               <i class="bi bi-printer me-1"></i>Cetak / Unduh BA Ujian Akhir
             </a>
           <?php endif; ?>
           <?php if (!empty($u['file_ba_ttd'])): ?>
-            <a href="download.php?type=ba_ttd_ujian&id=<?= (int)$u['id'] ?>" class="btn btn-outline-success btn-sm">Unduh BA Bertanda Tangan</a>
+            <a href="download?type=ba_ttd_ujian&id=<?= (int)$u['id'] ?>" class="btn btn-outline-success btn-sm">Unduh BA Bertanda Tangan</a>
           <?php endif; ?>
           <form method="post" class="ms-auto" onsubmit="return confirm('Hapus usulan Ujian Akhir ini?');">
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">

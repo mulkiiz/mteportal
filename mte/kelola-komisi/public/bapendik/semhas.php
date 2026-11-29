@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('DELETE FROM mte_tesis_semhas WHERE id = ?')->execute([$id]);
             set_flash('success', 'Usulan Seminar Hasil dihapus.');
         }
-        header('Location: semhas.php');
+        header('Location: semhas');
         exit;
     }
 
@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cat = trim($_POST['catatan_bapendik'] ?? '');
         $pdo->prepare("UPDATE mte_tesis_semhas SET status = 'Revisi Berkas', catatan_bapendik = ? WHERE id = ?")->execute([$cat, $id]);
         set_flash('warning', 'Dikembalikan ke mahasiswa untuk revisi berkas Semhas.');
-        header('Location: semhas.php?id=' . $id);
+        header('Location: semhas?id=' . $id);
         exit;
     }
 
@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ")->execute([$noBa, $tgl, $waktu, $ruang, $p1, $p2 ?: null, $id]);
             set_flash('success', 'Nomor BA & jadwal Semhas diterbitkan. BA kini muncul di halaman Mahasiswa.');
         }
-        header('Location: semhas.php?id=' . $id);
+        header('Location: semhas?id=' . $id);
         exit;
     }
 
@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare("UPDATE mte_tesis_semhas SET hasil_seminar = ?, nilai_akhir = ?, catatan_bapendik = ?, status = 'Selesai' WHERE id = ?")
             ->execute([$hasil, $nilai ?: null, $cat ?: null, $id]);
         set_flash('success', 'Nilai & hasil Semhas berhasil disimpan.');
-        header('Location: semhas.php?id=' . $id);
+        header('Location: semhas?id=' . $id);
         exit;
     }
 }
@@ -117,7 +117,7 @@ require_once __DIR__ . '/../../includes/header.php';
                 <td class="text-end text-nowrap">
                   <a href="?id=<?= (int)$r['id'] ?>" class="btn btn-sm btn-primary">Kelola</a>
                   <?php if (in_array($r['status'], ['BA Terbit - Siap Semhas', 'BA Diunggah - Menunggu Nilai Bapendik', 'Selesai'], true)): ?>
-                    <a href="cetak_ba_semhas.php?id=<?= (int)$r['id'] ?>" target="_blank" class="btn btn-sm btn-success" title="Cetak BA"><i class="bi bi-printer"></i></a>
+                    <a href="cetak_ba_semhas?id=<?= (int)$r['id'] ?>" target="_blank" class="btn btn-sm btn-success" title="Cetak BA"><i class="bi bi-printer"></i></a>
                   <?php endif; ?>
                 </td>
               </tr>
@@ -142,16 +142,16 @@ require_once __DIR__ . '/../../includes/header.php';
         </div>
 
         <div class="d-flex flex-wrap gap-2 mb-3">
-          <a href="download.php?type=naskah_semhas&id=<?= (int)$selected['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Naskah</a>
-          <a href="download.php?type=form_semhas&id=<?= (int)$selected['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Persetujuan</a>
+          <a href="download?type=naskah_semhas&id=<?= (int)$selected['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Naskah</a>
+          <a href="download?type=form_semhas&id=<?= (int)$selected['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Persetujuan</a>
           <?php if (!empty($selected['file_fts5'])): ?>
-            <a href="download.php?type=fts5_semhas&id=<?= (int)$selected['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh FTS-5</a>
+            <a href="download?type=fts5_semhas&id=<?= (int)$selected['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh FTS-5</a>
           <?php endif; ?>
           <?php if (in_array($selected['status'], ['BA Terbit - Siap Semhas', 'BA Diunggah - Menunggu Nilai Bapendik', 'Selesai'], true)): ?>
-            <a href="cetak_ba_semhas.php?id=<?= (int)$selected['id'] ?>" target="_blank" class="btn btn-success btn-sm fw-semibold"><i class="bi bi-printer me-1"></i>Cetak BA</a>
+            <a href="cetak_ba_semhas?id=<?= (int)$selected['id'] ?>" target="_blank" class="btn btn-success btn-sm fw-semibold"><i class="bi bi-printer me-1"></i>Cetak BA</a>
           <?php endif; ?>
           <?php if (!empty($selected['file_ba_ttd'])): ?>
-            <a href="download.php?type=ba_ttd_semhas&id=<?= (int)$selected['id'] ?>" class="btn btn-info btn-sm text-dark fw-semibold"><i class="bi bi-file-earmark-check me-1"></i>Unduh BA TTD Mhs</a>
+            <a href="download?type=ba_ttd_semhas&id=<?= (int)$selected['id'] ?>" class="btn btn-info btn-sm text-dark fw-semibold"><i class="bi bi-file-earmark-check me-1"></i>Unduh BA TTD Mhs</a>
           <?php endif; ?>
           <form method="post" class="ms-auto" onsubmit="return confirm('Hapus usulan Semhas ini?');">
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">

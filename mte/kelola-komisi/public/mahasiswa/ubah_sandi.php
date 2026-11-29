@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ->execute([password_hash($newPass, PASSWORD_BCRYPT), (int)$user['id']]);
         set_flash('success', 'Kata sandi berhasil diperbarui.');
     }
-    header('Location: ubah_sandi.php');
+    header('Location: ubah_sandi');
     exit;
 }
 
@@ -55,7 +55,7 @@ require_once __DIR__ . '/../../includes/header.php';
         </div>
         <div class="d-flex gap-2">
           <button type="submit" class="btn btn-primary btn-sm flex-fill fw-semibold">Simpan Kata Sandi</button>
-          <a href="dashboard.php" class="btn btn-outline-secondary btn-sm">Kembali</a>
+          <a href="dashboard" class="btn btn-outline-secondary btn-sm">Kembali</a>
         </div>
       </form>
     </div>

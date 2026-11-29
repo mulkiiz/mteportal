@@ -83,39 +83,39 @@ require_once __DIR__ . '/header.php';
       <div class="small fw-bold mb-2 text-secondary">Unduh / Cetak Seluruh SPK &amp; Berita Acara:</div>
       <div class="d-flex flex-wrap gap-2">
         <?php if ($r['status'] === 'SPK Terbit'): ?>
-          <a href="<?= base_url('bapendik/cetak_spk.php?id=' . (int)$r['id']) ?>" target="_blank" class="btn btn-sm btn-outline-primary text-nowrap">
+          <a href="<?= base_url('bapendik/cetak_spk?id=' . (int)$r['id']) ?>" target="_blank" class="btn btn-sm btn-outline-primary text-nowrap">
             <i class="bi bi-printer me-1"></i>SPK &amp; Logbook
           </a>
         <?php endif; ?>
 
         <?php if (!empty($r['semprop_id']) && !empty($r['sp_nomor_ba'])): ?>
-          <a href="<?= base_url('bapendik/cetak_ba_semprop.php?id=' . (int)$r['semprop_id']) ?>" target="_blank" class="btn btn-sm btn-outline-warning text-dark text-nowrap" title="Nomor BA: <?= e($r['sp_nomor_ba']) ?>">
+          <a href="<?= base_url('bapendik/cetak_ba_semprop?id=' . (int)$r['semprop_id']) ?>" target="_blank" class="btn btn-sm btn-outline-warning text-dark text-nowrap" title="Nomor BA: <?= e($r['sp_nomor_ba']) ?>">
             <i class="bi bi-printer me-1"></i>BA Semprop
           </a>
           <?php if (!empty($r['sp_ba_ttd'])): ?>
-            <a href="download.php?type=ba_ttd&id=<?= (int)$r['semprop_id'] ?>" class="btn btn-sm btn-warning text-dark text-nowrap">
+            <a href="download?type=ba_ttd&id=<?= (int)$r['semprop_id'] ?>" class="btn btn-sm btn-warning text-dark text-nowrap">
               <i class="bi bi-download me-1"></i>BA Semprop TTD
             </a>
           <?php endif; ?>
         <?php endif; ?>
 
         <?php if (!empty($r['semhas_id']) && !empty($r['sh_nomor_ba'])): ?>
-          <a href="<?= base_url('bapendik/cetak_ba_semhas.php?id=' . (int)$r['semhas_id']) ?>" target="_blank" class="btn btn-sm btn-outline-info text-dark text-nowrap" title="Nomor BA: <?= e($r['sh_nomor_ba']) ?>">
+          <a href="<?= base_url('bapendik/cetak_ba_semhas?id=' . (int)$r['semhas_id']) ?>" target="_blank" class="btn btn-sm btn-outline-info text-dark text-nowrap" title="Nomor BA: <?= e($r['sh_nomor_ba']) ?>">
             <i class="bi bi-printer me-1"></i>BA Semhas
           </a>
           <?php if (!empty($r['sh_ba_ttd'])): ?>
-            <a href="download.php?type=ba_ttd_semhas&id=<?= (int)$r['semhas_id'] ?>" class="btn btn-sm btn-info text-dark text-nowrap">
+            <a href="download?type=ba_ttd_semhas&id=<?= (int)$r['semhas_id'] ?>" class="btn btn-sm btn-info text-dark text-nowrap">
               <i class="bi bi-download me-1"></i>BA Semhas TTD
             </a>
           <?php endif; ?>
         <?php endif; ?>
 
         <?php if (!empty($r['ujian_id']) && !empty($r['ua_nomor_ba'])): ?>
-          <a href="<?= base_url('bapendik/cetak_ba_ujian_akhir.php?id=' . (int)$r['ujian_id']) ?>" target="_blank" class="btn btn-sm btn-outline-success text-nowrap" title="Nomor BA: <?= e($r['ua_nomor_ba']) ?>">
+          <a href="<?= base_url('bapendik/cetak_ba_ujian_akhir?id=' . (int)$r['ujian_id']) ?>" target="_blank" class="btn btn-sm btn-outline-success text-nowrap" title="Nomor BA: <?= e($r['ua_nomor_ba']) ?>">
             <i class="bi bi-printer me-1"></i>BA Ujian Akhir
           </a>
           <?php if (!empty($r['ua_ba_ttd'])): ?>
-            <a href="download.php?type=ba_ttd_ujian&id=<?= (int)$r['ujian_id'] ?>" class="btn btn-sm btn-success text-nowrap">
+            <a href="download?type=ba_ttd_ujian&id=<?= (int)$r['ujian_id'] ?>" class="btn btn-sm btn-success text-nowrap">
               <i class="bi bi-download me-1"></i>BA Ujian Akhir TTD
             </a>
           <?php endif; ?>

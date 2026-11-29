@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             sync_lama_tesis($pdo, $id);
             set_flash('success', 'SPK berhasil diterbitkan! Anda dapat langsung mencetak SPK.');
         }
-        header('Location: spk.php?id=' . $id);
+        header('Location: spk?id=' . $id);
         exit;
     }
 }
@@ -85,7 +85,7 @@ require_once __DIR__ . '/../../includes/header.php';
                 <td class="text-end text-nowrap">
                   <a href="?id=<?= (int)$r['id'] ?>" class="btn btn-sm btn-primary">Update SPK</a>
                   <?php if ($r['status'] === 'SPK Terbit'): ?>
-                    <a href="cetak_spk.php?id=<?= (int)$r['id'] ?>" target="_blank" class="btn btn-sm btn-success" title="Cetak SPK"><i class="bi bi-printer"></i></a>
+                    <a href="cetak_spk?id=<?= (int)$r['id'] ?>" target="_blank" class="btn btn-sm btn-success" title="Cetak SPK"><i class="bi bi-printer"></i></a>
                   <?php endif; ?>
                 </td>
               </tr>
@@ -120,7 +120,7 @@ require_once __DIR__ . '/../../includes/header.php';
 
         <?php if ($selected['status'] === 'SPK Terbit'): ?>
           <div class="mb-3">
-            <a href="cetak_spk.php?id=<?= (int)$selected['id'] ?>" target="_blank" class="btn btn-success btn-sm fw-semibold">
+            <a href="cetak_spk?id=<?= (int)$selected['id'] ?>" target="_blank" class="btn btn-success btn-sm fw-semibold">
               <i class="bi bi-printer me-1"></i>Cetak SPK
             </a>
           </div>

@@ -3,11 +3,9 @@ $user = current_user();
 $flash = get_flash();
 $pageTitle = $pageTitle ?? APP_NAME;
 $currentPage = basename($_SERVER['PHP_SELF'] ?? '');
-$mtePortalUrl = rtrim(str_replace('\\', '/', dirname(dirname(base_url('')))), '/');
-if ($mtePortalUrl === '' || $mtePortalUrl === '.') {
+$mtePortalUrl = preg_replace('#/(?:komisi|kelola-komisi(?:/public)?)/?$#', '/', base_url(''));
+if (!$mtePortalUrl) {
     $mtePortalUrl = '/';
-} else {
-    $mtePortalUrl .= '/';
 }
 ?>
 <!DOCTYPE html>
@@ -246,7 +244,7 @@ if ($mtePortalUrl === '' || $mtePortalUrl === '.') {
 </head>
 <body>
 <header class="mte-header">
-  <a class="mte-brand" href="<?= base_url($user ? ($user['role'] === 'bapendik' ? 'bapendik/dashboard.php' : 'mahasiswa/dashboard.php') : 'index.php') ?>">
+  <a class="mte-brand" href="<?= base_url($user ? ($user['role'] === 'bapendik' ? 'bapendik/dashboard' : 'mahasiswa/dashboard') : '') ?>">
     <span class="mte-brand-mark">MTE</span>
     <span>
       <strong>Magister Teknik Elektro</strong>
@@ -260,11 +258,11 @@ if ($mtePortalUrl === '' || $mtePortalUrl === '.') {
         <span class="mte-role-badge"><?= e(role_label($user['role'])) ?></span>
       </span>
       <?php if ($user['role'] === 'mahasiswa'): ?>
-        <a href="<?= base_url('mahasiswa/ubah_sandi.php') ?>" class="mte-btn-quiet">
+        <a href="<?= base_url('mahasiswa/ubah_sandi') ?>" class="mte-btn-quiet">
           <i class="bi bi-key"></i> Ubah Sandi
         </a>
       <?php endif; ?>
-      <a href="<?= base_url('index.php?logout=1') ?>" class="mte-btn-quiet">
+      <a href="<?= base_url('?logout=1') ?>" class="mte-btn-quiet">
         <i class="bi bi-box-arrow-right"></i> Keluar
       </a>
     <?php else: ?>
@@ -279,12 +277,12 @@ if ($mtePortalUrl === '' || $mtePortalUrl === '.') {
   <?php if ($user && $user['role'] === 'mahasiswa'): ?>
     <?php
       $navItems = [
-          ['mahasiswa/dashboard.php', 'dashboard.php', 'bi-house-door', 'Beranda'],
-          ['mahasiswa/pengajuan.php', 'pengajuan.php', 'bi-file-earmark-text', 'Pengajuan & SPK'],
-          ['mahasiswa/semprop.php', 'semprop.php', 'bi-easel', 'Semprop'],
-          ['mahasiswa/semhas.php', 'semhas.php', 'bi-journal-check', 'Semhas'],
-          ['mahasiswa/ujian_akhir.php', 'ujian_akhir.php', 'bi-mortarboard', 'Ujian Akhir'],
-          ['mahasiswa/lama_tesis.php', 'lama_tesis.php', 'bi-clock-history', 'Lama Tesis'],
+          ['mahasiswa/dashboard', 'dashboard.php', 'bi-house-door', 'Beranda'],
+          ['mahasiswa/pengajuan', 'pengajuan.php', 'bi-file-earmark-text', 'Pengajuan & SPK'],
+          ['mahasiswa/semprop', 'semprop.php', 'bi-easel', 'Semprop'],
+          ['mahasiswa/semhas', 'semhas.php', 'bi-journal-check', 'Semhas'],
+          ['mahasiswa/ujian_akhir', 'ujian_akhir.php', 'bi-mortarboard', 'Ujian Akhir'],
+          ['mahasiswa/lama_tesis', 'lama_tesis.php', 'bi-clock-history', 'Lama Tesis'],
       ];
     ?>
     <nav class="mte-tabs" aria-label="Navigasi Portal Tesis">
@@ -299,7 +297,7 @@ if ($mtePortalUrl === '' || $mtePortalUrl === '.') {
     <div class="row g-3 mb-4">
       <div class="col-lg-2">
         <h5 class="fw-bold mb-2">Menu Komisi</h5>
-        <a href="<?= base_url('bapendik/dashboard.php') ?>" class="card menu-card p-3 border-start border-4 border-primary <?= $currentPage === 'dashboard.php' ? 'bg-primary bg-opacity-10' : '' ?>">
+        <a href="<?= base_url('bapendik/dashboard') ?>" class="card menu-card p-3 border-start border-4 border-primary <?= $currentPage === 'dashboard.php' ? 'bg-primary bg-opacity-10' : '' ?>">
           <div class="text-primary mb-1"><i class="bi bi-people-fill fs-4"></i></div>
           <h6 class="fw-bold mb-0 small">Plot Dosen</h6>
           <div class="text-muted" style="font-size:0.75rem;">Penetapan pembimbing</div>
@@ -309,42 +307,42 @@ if ($mtePortalUrl === '' || $mtePortalUrl === '.') {
         <h5 class="fw-bold mb-2">Menu Bapendik</h5>
         <div class="row g-2">
           <div class="col-6 col-md-4 col-xl">
-            <a href="<?= base_url('bapendik/templates.php') ?>" class="card menu-card p-3 h-100 border-start border-4 border-secondary <?= $currentPage === 'templates.php' ? 'bg-secondary bg-opacity-10' : '' ?>">
+            <a href="<?= base_url('bapendik/templates') ?>" class="card menu-card p-3 h-100 border-start border-4 border-secondary <?= $currentPage === 'templates.php' ? 'bg-secondary bg-opacity-10' : '' ?>">
               <div class="text-secondary mb-1"><i class="bi bi-folder-plus fs-4"></i></div>
               <h6 class="fw-bold mb-0 small">Template Form</h6>
               <div class="text-muted" style="font-size:0.75rem;">Unggah form</div>
             </a>
           </div>
           <div class="col-6 col-md-4 col-xl">
-            <a href="<?= base_url('bapendik/spk.php') ?>" class="card menu-card p-3 h-100 border-start border-4 border-primary <?= $currentPage === 'spk.php' ? 'bg-primary bg-opacity-10' : '' ?>">
+            <a href="<?= base_url('bapendik/spk') ?>" class="card menu-card p-3 h-100 border-start border-4 border-primary <?= $currentPage === 'spk.php' ? 'bg-primary bg-opacity-10' : '' ?>">
               <div class="text-primary mb-1"><i class="bi bi-file-earmark-check fs-4"></i></div>
               <h6 class="fw-bold mb-0 small">SPK</h6>
               <div class="text-muted" style="font-size:0.75rem;">Nomor &amp; cetak SPK</div>
             </a>
           </div>
           <div class="col-6 col-md-4 col-xl">
-            <a href="<?= base_url('bapendik/semprop.php') ?>" class="card menu-card p-3 h-100 border-start border-4 border-warning <?= $currentPage === 'semprop.php' ? 'bg-warning bg-opacity-10' : '' ?>">
+            <a href="<?= base_url('bapendik/semprop') ?>" class="card menu-card p-3 h-100 border-start border-4 border-warning <?= $currentPage === 'semprop.php' ? 'bg-warning bg-opacity-10' : '' ?>">
               <div class="text-warning mb-1"><i class="bi bi-easel fs-4"></i></div>
               <h6 class="fw-bold mb-0 small">Semprop</h6>
               <div class="text-muted" style="font-size:0.75rem;">BA &amp; nilai</div>
             </a>
           </div>
           <div class="col-6 col-md-4 col-xl">
-            <a href="<?= base_url('bapendik/semhas.php') ?>" class="card menu-card p-3 h-100 border-start border-4 border-info <?= $currentPage === 'semhas.php' ? 'bg-info bg-opacity-10' : '' ?>">
+            <a href="<?= base_url('bapendik/semhas') ?>" class="card menu-card p-3 h-100 border-start border-4 border-info <?= $currentPage === 'semhas.php' ? 'bg-info bg-opacity-10' : '' ?>">
               <div class="text-info mb-1"><i class="bi bi-award fs-4"></i></div>
               <h6 class="fw-bold mb-0 small">Semhas</h6>
               <div class="text-muted" style="font-size:0.75rem;">BA &amp; nilai</div>
             </a>
           </div>
           <div class="col-6 col-md-4 col-xl">
-            <a href="<?= base_url('bapendik/ujian_akhir.php') ?>" class="card menu-card p-3 h-100 border-start border-4 border-success <?= $currentPage === 'ujian_akhir.php' ? 'bg-success bg-opacity-10' : '' ?>">
+            <a href="<?= base_url('bapendik/ujian_akhir') ?>" class="card menu-card p-3 h-100 border-start border-4 border-success <?= $currentPage === 'ujian_akhir.php' ? 'bg-success bg-opacity-10' : '' ?>">
               <div class="text-success mb-1"><i class="bi bi-mortarboard fs-4"></i></div>
               <h6 class="fw-bold mb-0 small">Ujian Akhir</h6>
               <div class="text-muted" style="font-size:0.75rem;">BA &amp; nilai</div>
             </a>
           </div>
           <div class="col-6 col-md-4 col-xl">
-            <a href="<?= base_url('bapendik/lama_tesis.php') ?>" class="card menu-card p-3 h-100 border-start border-4 border-dark <?= $currentPage === 'lama_tesis.php' ? 'bg-dark bg-opacity-10' : '' ?>">
+            <a href="<?= base_url('bapendik/lama_tesis') ?>" class="card menu-card p-3 h-100 border-start border-4 border-dark <?= $currentPage === 'lama_tesis.php' ? 'bg-dark bg-opacity-10' : '' ?>">
               <div class="text-dark mb-1"><i class="bi bi-clock-history fs-4"></i></div>
               <h6 class="fw-bold mb-0 small">Lama Tesis</h6>
               <div class="text-muted" style="font-size:0.75rem;">Durasi &amp; BA</div>

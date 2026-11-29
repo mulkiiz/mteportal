@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         }
-        header('Location: pengajuan.php');
+        header('Location: pengajuan');
         exit;
     }
 
@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ->execute([$judul, $f1, $f2, $id]);
             set_flash('success', 'Perbaikan berkas berhasil dikirim.');
         }
-        header('Location: pengajuan.php');
+        header('Location: pengajuan');
         exit;
     }
 }
@@ -153,10 +153,10 @@ require_once __DIR__ . '/../../includes/header.php';
         <?php endif; ?>
 
         <div class="d-flex flex-wrap gap-2">
-          <a href="download.php?type=fnt1&id=<?= (int)$p['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh FNT-1</a>
-          <a href="download.php?type=bukti&id=<?= (int)$p['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Bukti Aktif</a>
+          <a href="download?type=fnt1&id=<?= (int)$p['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh FNT-1</a>
+          <a href="download?type=bukti&id=<?= (int)$p['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Bukti Aktif</a>
           <?php if ($p['status'] === 'SPK Terbit'): ?>
-            <a href="../bapendik/cetak_spk.php?id=<?= (int)$p['id'] ?>" target="_blank" class="btn btn-success btn-sm fw-semibold">
+            <a href="../bapendik/cetak_spk?id=<?= (int)$p['id'] ?>" target="_blank" class="btn btn-success btn-sm fw-semibold">
               <i class="bi bi-printer me-1"></i>Cetak / Unduh SPK
             </a>
           <?php endif; ?>

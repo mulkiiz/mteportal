@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 set_flash('danger', 'Kategori tersebut sudah ada.');
             }
         }
-        header('Location: templates.php');
+        header('Location: templates');
         exit;
     }
 
@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $kid = (int)($_POST['id'] ?? 0);
         $pdo->prepare('DELETE FROM mte_tesis_kategori_dokumen WHERE id = ?')->execute([$kid]);
         set_flash('success', 'Kategori berhasil dihapus.');
-        header('Location: templates.php');
+        header('Location: templates');
         exit;
     }
 
@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 set_flash('success', 'Template form berhasil diunggah dan langsung tampil di halaman Mahasiswa.');
             }
         }
-        header('Location: templates.php');
+        header('Location: templates');
         exit;
     }
 
@@ -65,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('DELETE FROM mte_tesis_form_templates WHERE id = ?')->execute([$tid]);
             set_flash('success', 'Template dihapus.');
         }
-        header('Location: templates.php');
+        header('Location: templates');
         exit;
     }
 }
@@ -173,7 +173,7 @@ require_once __DIR__ . '/../../includes/header.php';
                 </td>
                 <td><code><?= e($t['nama_file_asli']) ?></code></td>
                 <td class="text-end text-nowrap">
-                  <a href="download.php?type=template&id=<?= (int)$t['id'] ?>" class="btn btn-sm btn-outline-primary">Unduh</a>
+                  <a href="download?type=template&id=<?= (int)$t['id'] ?>" class="btn btn-sm btn-outline-primary">Unduh</a>
                   <form method="post" class="d-inline" onsubmit="return confirm('Hapus template ini?');">
                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                     <input type="hidden" name="aksi" value="hapus">

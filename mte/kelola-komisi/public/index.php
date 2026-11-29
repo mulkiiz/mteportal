@@ -6,12 +6,12 @@ require_once __DIR__ . '/../includes/mailer.php';
 
 if (isset($_GET['logout'])) {
     session_destroy();
-    header('Location: index.php');
+    header('Location: ' . base_url(''));
     exit;
 }
 
 if ($user = current_user()) {
-    header('Location: ' . ($user['role'] === 'bapendik' ? 'bapendik/dashboard.php' : 'mahasiswa/dashboard.php'));
+    header('Location: ' . base_url($user['role'] === 'bapendik' ? 'bapendik/dashboard' : 'mahasiswa/dashboard'));
     exit;
 }
 
@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($aksi === 'cancel_otp') {
         unset($_SESSION['pending_otp']);
-        header('Location: index.php');
+        header('Location: ./');
         exit;
     }
 
@@ -113,7 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($userRow) {
                     unset($_SESSION['pending_otp']);
                     $_SESSION['user'] = $userRow;
-                    header('Location: mahasiswa/dashboard.php');
+                    header('Location: ' . base_url('mahasiswa/dashboard'));
                     exit;
                 }
                 $error = 'Akun pengguna tidak ditemukan.';
@@ -146,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $user['nim'] = $user['nim_tampil'];
                 $user['no_hp'] = $user['no_hp_tampil'];
                 $_SESSION['user'] = $user;
-                header('Location: bapendik/dashboard.php');
+                header('Location: ' . base_url('bapendik/dashboard'));
                 exit;
             } else {
                 [$ok, $msg] = issue_login_otp([
@@ -196,8 +196,8 @@ require_once __DIR__ . '/../includes/header.php';
 <div class="row g-4 align-items-center">
   <div class="col-lg-7">
     <div class="card p-4">
-      <span class="badge bg-primary mb-2 align-self-start">Portal Tesis v2 &bull; Simpel &amp; Terpusat</span>
-      <h3 class="fw-bold mb-3">Portal Administrasi Tesis (Mahasiswa &amp; Komisi)</h3>
+      <span class="badge bg-primary mb-2 align-self-start">Portal Tesis v1</span>
+      <h3 class="fw-bold mb-3">Portal Administrasi Tesis</h3>
       <ul class="list-unstyled vstack gap-2 small text-muted mb-0">
         <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>Template Form Terpusat:</strong> Bapendik mengunggah seluruh template form resmi, dan mahasiswa mengunduhnya langsung dari beranda mahasiswa.</li>
         <li><i class="bi bi-check-circle-fill text-success me-2"></i><strong>Pengajuan &amp; Cetak SPK:</strong> Mahasiswa mengunggah berkas pengajuan; Bapendik memverifikasi, menetapkan pembimbing &amp; Nomor SPK, serta mencetak SPK.</li>
@@ -252,9 +252,6 @@ require_once __DIR__ . '/../includes/header.php';
           </div>
           <button type="submit" class="btn btn-primary w-100 fw-semibold">Lanjut</button>
         </form>
-        <div class="text-center mt-3 small">
-          Mahasiswa belum terdaftar? <a href="mahasiswa/register.php" class="fw-semibold">Daftar Akun Mahasiswa</a>
-        </div>
       <?php endif; ?>
     </div>
   </div>

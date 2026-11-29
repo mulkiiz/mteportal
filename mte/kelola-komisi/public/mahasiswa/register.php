@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $pdo->commit();
                 set_flash('success', 'Registrasi berhasil! Silakan masuk.');
-                header('Location: ../index.php');
+                header('Location: .././');
                 exit;
             } catch (Throwable $e) {
                 $pdo->rollBack();
@@ -67,7 +67,7 @@ require_once __DIR__ . '/../../includes/header.php';
         <div class="mb-3"><label class="form-label small fw-semibold">Email Unsoed</label><input type="email" name="email" class="form-control" required></div>
         <div class="mb-3"><label class="form-label small fw-semibold">Kata Sandi (min. 6 karakter)</label><input type="password" name="password" class="form-control" required minlength="6"></div>
         <div class="d-flex justify-content-between align-items-center">
-          <a href="../index.php" class="small text-decoration-none">&larr; Kembali</a>
+          <a href=".././" class="small text-decoration-none">&larr; Kembali</a>
           <button type="submit" class="btn btn-primary">Daftar</button>
         </div>
       </form>

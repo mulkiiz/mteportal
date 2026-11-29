@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('DELETE FROM mte_tesis_pengajuan WHERE id = ?')->execute([$id]);
             set_flash('success', 'Pengajuan dihapus.');
         }
-        header('Location: dashboard.php');
+        header('Location: dashboard');
         exit;
     }
 
@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cat = trim($_POST['catatan_bapendik'] ?? '');
         $pdo->prepare("UPDATE mte_tesis_pengajuan SET status = 'Revisi Berkas', catatan_bapendik = ? WHERE id = ?")->execute([$cat, $id]);
         set_flash('warning', 'Dikembalikan ke mahasiswa untuk revisi.');
-        header('Location: dashboard.php?id=' . $id);
+        header('Location: dashboard?id=' . $id);
         exit;
     }
 
@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ")->execute([$utama, $pend ?: null, $ekst ?: null, $cat ?: null, $id]);
             set_flash('success', 'Plot dosen pembimbing tersimpan. Selanjutnya Bapendik dapat menerbitkan SPK melalui menu SPK.');
         }
-        header('Location: dashboard.php?id=' . $id);
+        header('Location: dashboard?id=' . $id);
         exit;
     }
 }
@@ -118,8 +118,8 @@ require_once __DIR__ . '/../../includes/header.php';
         </div>
         <p class="small mb-2"><strong>Judul:</strong> <?= e($selected['judul_tesis']) ?></p>
         <div class="d-flex flex-wrap gap-2 mb-3">
-          <a href="download.php?type=fnt1&id=<?= (int)$selected['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh FNT-1</a>
-          <a href="download.php?type=bukti&id=<?= (int)$selected['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Transkrip+KRS</a>
+          <a href="download?type=fnt1&id=<?= (int)$selected['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh FNT-1</a>
+          <a href="download?type=bukti&id=<?= (int)$selected['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Transkrip+KRS</a>
           <form method="post" class="ms-auto" onsubmit="return confirm('Hapus pengajuan ini?');">
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
             <input type="hidden" name="aksi" value="hapus">
