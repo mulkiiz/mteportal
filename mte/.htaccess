@@ -4,12 +4,12 @@ DirectoryIndex index.php
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteRule ^(robots\.txt|sitemap\.xml)$ index.php?seo=$1 [QSA,L,NC]
-    RewriteRule ^(kelola_st|kelola_komisi|simulasi)\.php$ index.php [L]
+    RewriteRule ^(kelola_st|kelola_komisi|simulasi|hitung_cpl)\.php$ index.php [L]
     RewriteRule ^komisi/?$ kelola-komisi/public/index.php [L,QSA]
     RewriteRule ^komisi/(.+\.(?:png|jpg|jpeg|gif|svg|css|js|ico))$ kelola-komisi/public/$1 [L,NC]
     RewriteRule ^komisi/(.+?)/?$ kelola-komisi/public/$1.php [L,QSA]
     RewriteRule ^kelola-komisi(/index\.php)?/?$ komisi [R=302,L]
-    RewriteRule ^(kelola-st|simulasi-akreditasi)(/index\.php)?/?$ index.php [L]
+    RewriteRule ^(kelola-st|simulasi-akreditasi|hitung-cpl)(/index\.php)?/?$ index.php [L]
     RewriteRule ^masuk/?$ index.php?route=masuk [QSA,L]
     RewriteRule ^admin/?$ index.php?route=admin [QSA,L]
     RewriteRule ^berita/halaman/([1-9][0-9]*)/?$ index.php?bagian=berita&halaman=$1 [QSA,L]

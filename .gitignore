@@ -6,6 +6,8 @@
 /mte/st_files/
 /mte/unggah/*
 !/mte/unggah/.htaccess
+/mte/hitung-cpl/seed_contoh_202520262.sql
+/mte/hitung-cpl/seed_202520262.sql
 
 *.env
 *.local.php

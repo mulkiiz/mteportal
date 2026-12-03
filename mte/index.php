@@ -14,7 +14,7 @@ $portalPath = $basePath . '/';
 $assetPath = $basePath . '/simulasi_assets';
 $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $routePath = is_string($requestPath) ? rtrim($requestPath, '/') : '';
-$adminTools = ['kelola-st' => 'kelola_st.php', 'simulasi-akreditasi' => 'simulasi.php'];
+$adminTools = ['kelola-st' => 'kelola_st.php', 'simulasi-akreditasi' => 'simulasi.php', 'hitung-cpl' => 'hitung_cpl.php'];
 if ($routePath === $basePath . '/masuk') {
     header('X-Robots-Tag: noindex, nofollow');
     define('MTE_PORTAL_ROUTED', true);
@@ -584,7 +584,7 @@ if ($seoRequest === 'robots.txt') {
     header('X-Robots-Tag: noindex, nofollow');
     $seoBasePath = $seoBaseUrl !== '' ? (string) (parse_url($seoBaseUrl, PHP_URL_PATH) ?: '') : $basePath;
     $robotsPrefix = rtrim($seoBasePath, '/') . '/';
-    echo "User-agent: *\nAllow: /\nDisallow: {$robotsPrefix}admin/\nDisallow: {$robotsPrefix}masuk\nDisallow: {$robotsPrefix}kelola-st/\nDisallow: {$robotsPrefix}simulasi-akreditasi/\n";
+    echo "User-agent: *\nAllow: /\nDisallow: {$robotsPrefix}admin/\nDisallow: {$robotsPrefix}masuk\nDisallow: {$robotsPrefix}kelola-st/\nDisallow: {$robotsPrefix}simulasi-akreditasi/\nDisallow: {$robotsPrefix}hitung-cpl/\n";
     if ($seoBaseUrl !== '') {
         echo 'Sitemap: ' . mteSeoAbsoluteUrl($seoBaseUrl, '/sitemap.xml') . "\n";
     }

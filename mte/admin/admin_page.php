@@ -204,6 +204,7 @@ $checkedActive = array_key_exists('is_active', $formData)
             <a class="admin-button admin-button-quiet" href="<?= mte_portal_escape($basePathAdmin) ?>/kelola-st/"><?php mteIcon($assetPath, 'surat-tugas'); ?> Kelola ST</a>
             <a class="admin-button admin-button-quiet" href="<?= mte_portal_escape($basePathAdmin) ?>/komisi"><?php mteIcon($assetPath, 'dosen'); ?> Komisi Tesis</a>
             <a class="admin-button admin-button-quiet" href="<?= mte_portal_escape($basePathAdmin) ?>/simulasi-akreditasi/"><?php mteIcon($assetPath, 'simulasi'); ?> Simulasi Akreditasi</a>
+            <a class="admin-button admin-button-quiet" href="<?= mte_portal_escape($basePathAdmin) ?>/hitung-cpl/"><?php mteIcon($assetPath, 'cpl'); ?> Hitung-CPL</a>
             <form method="post" action="<?= mte_portal_escape($basePathAdmin) ?>/admin/">
                 <input type="hidden" name="csrf_token" value="<?= mte_portal_escape($csrfAdmin) ?>">
                 <input type="hidden" name="action" value="logout">
