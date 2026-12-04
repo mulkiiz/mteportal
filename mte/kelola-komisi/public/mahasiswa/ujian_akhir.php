@@ -194,6 +194,9 @@ require_once __DIR__ . '/../../includes/header.php';
             <a href="../bapendik/cetak_ba_ujian_akhir?id=<?= (int)$u['id'] ?>" target="_blank" class="btn btn-primary btn-sm fw-semibold">
               <i class="bi bi-printer me-1"></i>Cetak / Unduh BA Ujian Akhir
             </a>
+            <a href="../bapendik/cetak_undangan?tahap=ujian_akhir&id=<?= (int)$u['id'] ?>" target="_blank" class="btn btn-outline-primary btn-sm fw-semibold">
+              <i class="bi bi-envelope-paper me-1"></i>Cetak Undangan (FTS-3C)
+            </a>
           <?php endif; ?>
           <?php if (!empty($u['file_ba_ttd'])): ?>
             <a href="download?type=ba_ttd_ujian&id=<?= (int)$u['id'] ?>" class="btn btn-outline-success btn-sm">Unduh BA Bertanda Tangan</a>

@@ -89,7 +89,7 @@ if (!$ready && $fatal === '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
         mte_portal_require_csrf();
         $contoh = ($_POST['mode'] ?? '') === 'contoh';
         mte_cpl_pasang($contoh);
-        mte_cpl_redirect(['view' => $contoh ? 'prodi' : 'setting'], $contoh ? 'Tabel Hitung-CPL, master kurikulum, dan data contoh 7 mahasiswa berhasil dipasang.' : 'Tabel Hitung-CPL dan master kurikulum berhasil dipasang (tanpa data mahasiswa). Lanjutkan dengan Sinkron akhir semester.');
+        mte_cpl_redirect(['view' => $contoh ? 'prodi' : 'setting'], $contoh ? 'Tabel Hitung-CPL, master kurikulum, dan data contoh 8 mahasiswa berhasil dipasang.' : 'Tabel Hitung-CPL dan master kurikulum berhasil dipasang (tanpa data mahasiswa). Lanjutkan dengan Sinkron akhir semester.');
     } catch (Throwable $e) {
         error_log('[MTE CPL] ' . $e->getMessage());
         $error = 'Pemasangan gagal: ' . $e->getMessage() . ' Pastikan akun database aplikasi boleh membuat tabel.';
@@ -156,6 +156,7 @@ if ($ready && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         mte_portal_require_csrf();
         $taPost = (string) ($_POST['ta'] ?? '');
         $taValid = isset($pilihanSemester[$taPost]) && $pilihanSemester[$taPost]['status'] !== 'ditutup';
+        $susulanPost = !empty($_POST['susulan']) && isset($pilihanSemester[$taPost]) && $pilihanSemester[$taPost]['status'] === 'ditutup';
         if ($action === 'simpan_versi') {
             if (!$taValid) {
                 throw new InvalidArgumentException('Semester tidak valid atau sudah dikunci.');
@@ -170,7 +171,7 @@ if ($ready && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             mte_cpl_simpan_versi($mk, $taPost, $rows, '', (string) ($_POST['alasan_revisi'] ?? ''), $oleh, true, (string) ($_POST['pencocokan'] ?? 'nomor'));
             mte_cpl_redirect(['view' => 'sinkron', 'ta' => $taPost, 'langkah' => '2', 'ubah' => '1'], 'Bobot ' . $mk . ' disimpan ' . date('d-m-Y H:i') . ' WIB, berlaku mulai ' . mte_cpl_label_semester($taPost) . '. Nilai semester sebelumnya dan CPL terkunci tidak berubah.');
         } elseif ($action === 'pratinjau') {
-            if (!$taValid) {
+            if (!$taValid && !$susulanPost) {
                 throw new InvalidArgumentException('Semester tidak valid atau sudah dikunci.');
             }
             $f = $_FILES['berkas'] ?? null;
@@ -193,20 +194,21 @@ if ($ready && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (empty($payload['mahasiswa'])) {
                 throw new InvalidArgumentException('Berkas tidak memuat data mahasiswa.');
             }
-            $_SESSION['mte_cpl_unggah'] = ['ta' => $taPost, 'payload' => $payload, 'nama' => substr($nama, 0, 120), 'waktu' => date('d-m-Y H:i')];
-            mte_cpl_redirect(['view' => 'sinkron', 'ta' => $taPost, 'langkah' => '3'], 'Berkas "' . $nama . '" terbaca. Periksa hasil pencocokan sebelum disimpan.');
+            $_SESSION['mte_cpl_unggah'] = ['ta' => $taPost, 'payload' => $payload, 'nama' => substr($nama, 0, 120), 'waktu' => date('d-m-Y H:i'), 'susulan' => $susulanPost];
+            mte_cpl_redirect(['view' => 'sinkron', 'ta' => $taPost, 'langkah' => '3', 'susulan' => $susulanPost ? '1' : ''], 'Berkas "' . $nama . '" terbaca. Periksa hasil pencocokan sebelum disimpan.');
         } elseif ($action === 'batal_unggah') {
             unset($_SESSION['mte_cpl_unggah']);
-            mte_cpl_redirect(['view' => 'sinkron', 'ta' => $taPost, 'langkah' => '3'], 'Unggahan dibatalkan.', 'warn');
+            mte_cpl_redirect(['view' => 'sinkron', 'ta' => $taPost, 'langkah' => '3', 'susulan' => $susulanPost ? '1' : ''], 'Unggahan dibatalkan.', 'warn');
         } elseif ($action === 'simpan_unggah') {
             $u = $_SESSION['mte_cpl_unggah'] ?? null;
-            if (!$u || $u['ta'] !== $taPost || !$taValid) {
+            $isSusulan = !empty($u['susulan']);
+            if (!$u || $u['ta'] !== $taPost || ($isSusulan ? !$susulanPost : !$taValid)) {
                 throw new InvalidArgumentException('Tidak ada unggahan yang menunggu untuk semester ini.');
             }
-            $res = mte_cpl_selesai_semester($u['payload'], $taPost, $oleh);
+            $res = $isSusulan ? mte_cpl_susulan($u['payload'], $taPost, $oleh) : mte_cpl_selesai_semester($u['payload'], $taPost, $oleh);
             unset($_SESSION['mte_cpl_unggah']);
-            $_SESSION['mte_cpl_hasil'] = ['ta' => $taPost, 'res' => ['mahasiswa' => $res['mahasiswa'], 'baris' => $res['baris'], 'peringatan' => $res['peringatan'], 'dikunci' => $res['dikunci_final']], 'berkas' => $u['nama']];
-            mte_cpl_redirect(['view' => 'sinkron', 'ta' => $taPost, 'langkah' => '4'], mte_cpl_label_semester($taPost) . ' selesai disinkron dan dikunci.');
+            $_SESSION['mte_cpl_hasil'] = ['ta' => $taPost, 'susulan' => $isSusulan, 'res' => ['mahasiswa' => $res['mahasiswa'], 'baris' => $res['baris'], 'peringatan' => $res['peringatan'], 'dikunci' => $res['dikunci_final']], 'berkas' => $u['nama']];
+            mte_cpl_redirect(['view' => 'sinkron', 'ta' => $taPost, 'langkah' => '4'], mte_cpl_label_semester($taPost) . ($isSusulan ? ': nilai susulan tersimpan dan dikunci.' : ' selesai disinkron dan dikunci.'));
         } elseif ($action === 'remedial') {
             $mid = (int) ($_POST['mahasiswa_id'] ?? 0);
             $nilai = [];

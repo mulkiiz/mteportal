@@ -116,7 +116,8 @@ require_once __DIR__ . '/../../includes/header.php';
                 <td class="text-end text-nowrap">
                   <a href="?id=<?= (int)$r['id'] ?>" class="btn btn-sm btn-primary">Kelola</a>
                   <?php if (in_array($r['status'], ['BA Terbit - Siap Semprop', 'BA Diunggah - Menunggu Nilai Bapendik', 'Selesai'], true)): ?>
-                    <a href="cetak_ba_semprop?id=<?= (int)$r['id'] ?>" target="_blank" class="btn btn-sm btn-success" title="Cetak BA"><i class="bi bi-printer"></i></a>
+                    <a href="cetak_ba_semprop?id=<?= (int)$r['id'] ?>" target="_blank" class="btn btn-sm btn-success" title="Cetak BA (FTS-1B)"><i class="bi bi-printer"></i></a>
+                    <a href="cetak_undangan?tahap=semprop&id=<?= (int)$r['id'] ?>" target="_blank" class="btn btn-sm btn-outline-primary" title="Cetak Undangan (FTS-1C)"><i class="bi bi-envelope-paper"></i></a>
                   <?php endif; ?>
                 </td>
               </tr>
@@ -145,6 +146,7 @@ require_once __DIR__ . '/../../includes/header.php';
           <a href="download?type=form_semprop&id=<?= (int)$selected['id'] ?>" class="btn btn-outline-secondary btn-sm">Unduh Persetujuan</a>
           <?php if (in_array($selected['status'], ['BA Terbit - Siap Semprop', 'BA Diunggah - Menunggu Nilai Bapendik', 'Selesai'], true)): ?>
             <a href="cetak_ba_semprop?id=<?= (int)$selected['id'] ?>" target="_blank" class="btn btn-success btn-sm fw-semibold"><i class="bi bi-printer me-1"></i>Cetak BA</a>
+            <a href="cetak_undangan?tahap=semprop&id=<?= (int)$selected['id'] ?>" target="_blank" class="btn btn-primary btn-sm fw-semibold"><i class="bi bi-envelope-paper me-1"></i>Cetak Undangan (FTS-1C)</a>
           <?php endif; ?>
           <?php if (!empty($selected['file_ba_ttd'])): ?>
             <a href="download?type=ba_ttd&id=<?= (int)$selected['id'] ?>" class="btn btn-info btn-sm text-dark fw-semibold"><i class="bi bi-file-earmark-check me-1"></i>Unduh BA TTD Mhs</a>

@@ -270,7 +270,7 @@ if ($taWizard === null && $langkah > 1 && $langkah < 4) {
   <p>Klik tombol di bawah untuk membuat 12 tabel <code>mte_cpl_*</code> beserta master CPL, 28 MK Kurikulum 2025, pemetaan MK–CPL, dan master bobot CPMK. Tidak perlu impor SQL di phpMyAdmin.</p>
   <div class="cpl-install-actions">
     <form method="post"><?= mte_cpl_csrf() ?><input type="hidden" name="action" value="pasang"><input type="hidden" name="mode" value="master"><button class="btn btn-primary" type="submit">Pasang tabel &amp; master kurikulum</button><small>untuk server: tanpa data mahasiswa</small></form>
-    <?php if (mte_cpl_ada_contoh()): ?><form method="post"><?= mte_cpl_csrf() ?><input type="hidden" name="action" value="pasang"><input type="hidden" name="mode" value="contoh"><button class="btn" type="submit">Pasang dengan data contoh</button><small>7 mahasiswa angkatan 2025, untuk latihan</small></form><?php endif; ?>
+    <?php if (mte_cpl_ada_contoh()): ?><form method="post"><?= mte_cpl_csrf() ?><input type="hidden" name="action" value="pasang"><input type="hidden" name="mode" value="contoh"><button class="btn" type="submit">Pasang dengan data contoh</button><small>8 mahasiswa angkatan 2025, untuk latihan</small></form><?php endif; ?>
   </div>
   <p class="muted">Di hosting yang akun aplikasinya tidak boleh membuat tabel, impor <code>schema.sql</code> lalu <code>seed_master.sql</code> sekali lewat phpMyAdmin.</p>
 </section>
@@ -550,6 +550,8 @@ foreach ($hitung['mahasiswa'] as $h) {
 $stepNames = [1 => 'Pilih semester', 2 => 'Master bobot', 3 => 'Unggah nilai', 4 => 'Selesai'];
 $selOpt = $taWizard ? $pilihanSemester[$taWizard] : null;
 $terkunci = $selOpt && $selOpt['status'] === 'ditutup';
+$susulan = $terkunci && isset($_GET['susulan']);
+$hidSusulan = $susulan ? '<input type="hidden" name="susulan" value="1">' : '';
 ?>
 <ol class="cpl-steps" aria-label="Tahapan sinkron">
   <?php foreach ($stepNames as $i => $nm): ?><li class="<?= $i === $langkah ? 'is-current' : ($i < $langkah ? 'is-done' : '') ?>"<?= $i === $langkah ? ' aria-current="step"' : '' ?>><span><?= $i < $langkah ? '✓' : $i ?></span><?= mte_cpl_e($nm) ?></li><?php endforeach; ?>
@@ -572,7 +574,7 @@ $terkunci = $selOpt && $selOpt['status'] === 'ditutup';
   <div class="form-actions"><button class="btn btn-primary" type="submit"<?= $pertama ? ' disabled' : '' ?>>Lanjut →</button></div>
 </form>
 
-<?php elseif ($terkunci && $langkah < 4): ?>
+<?php elseif ($terkunci && $langkah < 4 && !($susulan && $langkah === 3)): ?>
 <div class="alert cpl-warn"><?= mte_cpl_e($selOpt['label']) ?> sudah ditutup dan nilai CPL-nya terkunci. Pilih semester lain, atau gunakan remedial pada halaman mahasiswa.</div>
 
 <?php elseif ($langkah === 2): ?>
@@ -659,13 +661,15 @@ foreach ($ctx['versi'] as $kode => $list) {
 <?php elseif ($langkah === 3): ?>
 <?php
 $u = $_SESSION['mte_cpl_unggah'] ?? null;
-$u = $u && $u['ta'] === $taWizard ? $u : null;
-$val = $u ? mte_cpl_validasi($ctx, $u['payload'], $taWizard) : null;
+$u = $u && $u['ta'] === $taWizard && !empty($u['susulan']) === $susulan ? $u : null;
+$val = $u ? mte_cpl_validasi($ctx, $u['payload'], $taWizard, $susulan) : null;
+$nLewat = $val ? array_sum(array_map(function ($x) { return count($x['lewat']); }, $val['mk'])) : 0;
 ?>
 <?php if (!$u): ?>
 <form method="post" enctype="multipart/form-data" class="card cpl-step">
-  <?= mte_cpl_csrf() ?><input type="hidden" name="action" value="pratinjau"><input type="hidden" name="ta" value="<?= mte_cpl_e($taWizard) ?>"><input type="hidden" name="MAX_FILE_SIZE" value="5242880">
-  <h2>3 · Unggah nilai CPMK dari SIA</h2>
+  <?= mte_cpl_csrf() ?><input type="hidden" name="action" value="pratinjau"><input type="hidden" name="ta" value="<?= mte_cpl_e($taWizard) ?>"><?= $hidSusulan ?><input type="hidden" name="MAX_FILE_SIZE" value="5242880">
+  <h2><?= $susulan ? 'Unggah susulan ke semester yang sudah dikunci' : '3 · Unggah nilai CPMK dari SIA' ?></h2>
+  <?php if ($susulan): ?><p class="cpl-guard">Untuk nilai yang <b>tertinggal</b> (mis. satu mahasiswa belum ikut terunggah). Hanya mahasiswa/MK yang <b>belum punya nilai</b> di <?= mte_cpl_e(mte_cpl_label_semester($taWizard)) ?> yang disimpan; nilai yang sudah ada dan CPL terkunci tidak berubah. Perubahan nilai yang sudah ada tetap lewat remedial.</p><?php endif; ?>
   <p class="muted">Satu baris per komponen nilai (mahasiswa × MK × CPMK). Kolom wajib: <code>nim</code>, <code>kode_mk</code>, <code>komponen</code>, <code>nilai</code>; disarankan juga <code>nama</code>, <code>angkatan</code>, <code>prosentase</code>. Mahasiswa angkatan baru otomatis ditambahkan dari NIM dan nama.</p>
   <div class="cpl-templates">
     <a class="btn" href="<?= mte_cpl_e(mte_cpl_link(['unduh' => 'template_csv'])) ?>">Unduh template CSV</a>
@@ -673,11 +677,11 @@ $val = $u ? mte_cpl_validasi($ctx, $u['payload'], $taWizard) : null;
   </div>
   <label class="cpl-file">Berkas CSV (pemisah ; atau ,) atau JSON<input type="file" name="berkas" accept=".csv,.json,text/csv,application/json" required></label>
   <p class="muted">Berkas belum disimpan. Langkah berikutnya menampilkan pencocokan CPMK dengan master bobot lebih dahulu.</p>
-  <div class="form-actions"><a class="btn" href="<?= mte_cpl_e(mte_cpl_link(['view' => 'sinkron', 'ta' => $taWizard, 'langkah' => '2'])) ?>">← Kembali</a><button class="btn btn-primary" type="submit">Baca &amp; cocokkan</button></div>
+  <div class="form-actions"><a class="btn" href="<?= mte_cpl_e($susulan ? mte_cpl_link(['view' => 'setting']) . '#semester' : mte_cpl_link(['view' => 'sinkron', 'ta' => $taWizard, 'langkah' => '2'])) ?>">← Kembali</a><button class="btn btn-primary" type="submit">Baca &amp; cocokkan</button></div>
 </form>
 <?php else: ?>
 <section class="table-wrap cpl-card">
-  <div class="cpl-card-head"><div><h2>3 · Pratinjau pencocokan: <?= mte_cpl_e($u['nama']) ?></h2><p class="muted">Dibaca <?= mte_cpl_e($u['waktu']) ?> WIB. Belum ada yang disimpan.</p></div>
+  <div class="cpl-card-head"><div><h2><?= $susulan ? 'Pratinjau susulan' : '3 · Pratinjau pencocokan' ?>: <?= mte_cpl_e($u['nama']) ?></h2><p class="muted">Dibaca <?= mte_cpl_e($u['waktu']) ?> WIB. Belum ada yang disimpan.</p></div>
     <span class="cpl-pill <?= $val['jumlah_masalah'] ? 'prov' : 'ok' ?>"><?= $val['jumlah_masalah'] ? $val['jumlah_masalah'] . ' ketidaksesuaian' : 'Semua cocok' ?></span></div>
   <div class="st-stats cpl-lockstats">
     <div><span>Mahasiswa</span><strong><?= $val['mhs_baru'] + $val['mhs_lama'] ?></strong></div>
@@ -685,9 +689,10 @@ $val = $u ? mte_cpl_validasi($ctx, $u['payload'], $taWizard) : null;
     <div><span>Mata kuliah</span><strong><?= count($val['mk']) ?></strong></div>
     <div><span>Baris komponen</span><strong><?= $val['baris'] ?></strong></div>
   </div>
+  <?php if ($nLewat): ?><div class="alert cpl-warn"><b><?= $nLewat ?> kombinasi mahasiswa–MK dilewati</b> karena sudah punya nilai di semester ini (nilai terkunci tidak diubah): <?= mte_cpl_e(implode(', ', array_unique(array_merge(...array_values(array_map(function ($x) { return $x['lewat']; }, $val['mk'])))))) ?>.</div><?php endif; ?>
   <?php if ($val['galat']): ?><div class="alert alert-error"><b>Baris dilewati:</b><ul><?php foreach ($val['galat'] as $g): ?><li><?= mte_cpl_e($g) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
   <?php if ($val['jumlah_masalah']): ?><div class="alert cpl-warn" role="alert"><b>⚠ Mapping CPMK dari SIA tidak sesuai master bobot pada <?= count(array_filter($val['mk'], function ($x) { return (bool) $x['masalah']; })) ?> MK.</b> Pilihan: (a) kembali ke langkah 2 bila master bobot memang berubah, (b) minta dosen memperbaiki di SIA lalu unggah ulang, atau (c) tetap simpan. Perhitungan selalu memakai master; CPMK yang tidak dikirim tidak dihitung dan CPL terkait tetap sementara.</div><?php endif; ?>
-  <table class="table cpl-preview"><thead><tr><th>Mata kuliah</th><th class="num">Mhs</th><th>Master bobot (berlaku <?= mte_cpl_e(mte_cpl_label_ta($taWizard)) ?>)</th><th>CPMK dari SIA</th><th>Pencocokan</th></tr></thead><tbody>
+  <table class="table cpl-preview"><thead><tr><th>Mata kuliah</th><th class="num">Mhs<?= $susulan ? ' baru' : '' ?></th><th>Master bobot (berlaku <?= mte_cpl_e(mte_cpl_label_ta($taWizard)) ?>)</th><th>CPMK dari SIA</th><th>Pencocokan</th></tr></thead><tbody>
   <?php foreach ($val['mk'] as $x): ?>
     <tr class="<?= $x['masalah'] ? 'is-warn' : 'is-ok' ?>"><td><span class="cpl-code"><?= mte_cpl_e($x['kode']) ?></span> <?= mte_cpl_e($x['nama']) ?></td><td class="num"><?= (int) $x['mhs'] ?></td>
       <td><?php if ($x['versi']): ?><?php foreach ($x['versi']['cpmk'] as $no => $c): ?><span class="cpl-chip"><?= (int) $no ?>→<?= mte_cpl_e($c['cpl']) ?> <?= mte_cpl_num($c['bobot'] * 100, 1) ?>%</span><?php endforeach; ?><small class="muted"><?= count($x['versi']['cpmk']) ?> CPMK · versi <?= mte_cpl_e(mte_cpl_label_ta($x['versi']['berlaku_mulai'])) ?></small><?php else: ?><em>—</em><?php endif; ?></td>
@@ -697,12 +702,12 @@ $val = $u ? mte_cpl_validasi($ctx, $u['payload'], $taWizard) : null;
   </tbody></table>
 </section>
 <div class="cpl-actions no-print">
-  <a class="btn" href="<?= mte_cpl_e(mte_cpl_link(['view' => 'sinkron', 'ta' => $taWizard, 'langkah' => '2', 'ubah' => '1'])) ?>">← Ubah master bobot</a>
-  <form method="post"><?= mte_cpl_csrf() ?><input type="hidden" name="action" value="batal_unggah"><input type="hidden" name="ta" value="<?= mte_cpl_e($taWizard) ?>"><button class="btn" type="submit">Ganti berkas</button></form>
-  <form method="post" class="cpl-final-form" data-confirm="Simpan nilai dan kunci <?= mte_cpl_e(mte_cpl_label_ta($taWizard)) ?>? Setelah ini semester ditutup: unggah ulang tidak mungkin, perubahan nilai hanya lewat remedial.">
-    <?= mte_cpl_csrf() ?><input type="hidden" name="action" value="simpan_unggah"><input type="hidden" name="ta" value="<?= mte_cpl_e($taWizard) ?>">
+  <?php if (!$susulan): ?><a class="btn" href="<?= mte_cpl_e(mte_cpl_link(['view' => 'sinkron', 'ta' => $taWizard, 'langkah' => '2', 'ubah' => '1'])) ?>">← Ubah master bobot</a><?php endif; ?>
+  <form method="post"><?= mte_cpl_csrf() ?><input type="hidden" name="action" value="batal_unggah"><input type="hidden" name="ta" value="<?= mte_cpl_e($taWizard) ?>"><?= $hidSusulan ?><button class="btn" type="submit">Ganti berkas</button></form>
+  <form method="post" class="cpl-final-form" data-confirm="<?= $susulan ? 'Simpan nilai susulan ke ' . mte_cpl_e(mte_cpl_label_ta($taWizard)) . '? Hanya mahasiswa/MK yang belum punya nilai yang disimpan, lalu CPL finalnya dikunci.' : 'Simpan nilai dan kunci ' . mte_cpl_e(mte_cpl_label_ta($taWizard)) . '? Setelah ini semester ditutup: unggah ulang tidak mungkin, perubahan nilai hanya lewat remedial.' ?>">
+    <?= mte_cpl_csrf() ?><input type="hidden" name="action" value="simpan_unggah"><input type="hidden" name="ta" value="<?= mte_cpl_e($taWizard) ?>"><?= $hidSusulan ?>
     <?php if ($val['jumlah_masalah']): ?><label class="cpl-checkline"><input type="checkbox" required> Saya sudah memeriksa ketidaksesuaian di atas dan tetap menyimpan</label><?php endif; ?>
-    <button class="btn btn-primary" type="submit">Simpan &amp; kunci semester</button>
+    <button class="btn btn-primary" type="submit"><?= $susulan ? 'Simpan nilai susulan' : 'Simpan &amp; kunci semester' ?></button>
   </form>
 </div>
 <?php endif; ?>
@@ -712,10 +717,10 @@ $val = $u ? mte_cpl_validasi($ctx, $u['payload'], $taWizard) : null;
 <section class="card cpl-step cpl-done">
   <h2>4 · Selesai</h2>
   <?php if ($hs): ?>
-  <p><b><?= mte_cpl_e(mte_cpl_label_semester($hs['ta'])) ?></b> ditutup. <?= (int) $hs['res']['mahasiswa'] ?> mahasiswa dan <?= (int) $hs['res']['baris'] ?> komponen nilai dari <i><?= mte_cpl_e($hs['berkas']) ?></i> tersimpan; <b><?= (int) $hs['res']['dikunci'] ?> nilai CPL</b> yang menjadi final dikunci.</p>
+  <p><b><?= mte_cpl_e(mte_cpl_label_semester($hs['ta'])) ?></b> <?= !empty($hs['susulan']) ? 'menerima nilai susulan.' : 'ditutup.' ?> <?= (int) $hs['res']['mahasiswa'] ?> mahasiswa dan <?= (int) $hs['res']['baris'] ?> komponen nilai dari <i><?= mte_cpl_e($hs['berkas']) ?></i> tersimpan; <b><?= (int) $hs['res']['dikunci'] ?> nilai CPL</b> yang menjadi final dikunci.</p>
   <?php if ($hs['res']['peringatan']): ?><div class="alert cpl-warn"><ul><?php foreach ($hs['res']['peringatan'] as $w): ?><li><?= mte_cpl_e($w) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
   <?php else: ?><p class="muted">Ringkasan sinkron terakhir tidak tersedia. Lihat riwayat di bawah.</p><?php endif; ?>
-  <p class="muted">CPL yang terkunci tidak dapat diubah pemetaannya. Bila ada remedial sebelum yudisium, buka halaman mahasiswa → rincian MK → <i>Input nilai remedial</i>.</p>
+  <p class="muted">CPL yang terkunci tidak dapat diubah pemetaannya. Bila ada remedial sebelum yudisium, buka halaman mahasiswa → klik CPL → <i>Remedial sebelum yudisium</i>.</p>
   <div class="form-actions"><a class="btn btn-primary" href="<?= mte_cpl_e(mte_cpl_link(['view' => 'prodi'])) ?>">Lihat capaian prodi</a><a class="btn" href="<?= mte_cpl_e(mte_cpl_link(['view' => 'mahasiswa'])) ?>">Per mahasiswa</a><a class="btn" href="<?= mte_cpl_e(mte_cpl_link(['view' => 'setting'])) ?>#semester">+ Buka semester berikutnya</a></div>
 </section>
 <?php endif; ?>
@@ -807,7 +812,7 @@ foreach (mte_portal_rows('SELECT berlaku_mulai, COUNT(*) n FROM mte_cpl_bobot_ve
     <tr><td><b><?= mte_cpl_e(mte_cpl_label_semester($pp['kode_ta'])) ?></b></td><td><?= mte_cpl_e($pp['kode_ta']) ?></td>
       <td><?= $t ? '<span class="cpl-pill lock">Dikunci</span><small class="muted">' . mte_cpl_e((string) $pp['ditutup_pada']) . '</small>' : '<span class="cpl-pill prov">Terbuka · siap disinkron</span>' ?></td>
       <td class="num"><?= (int) ($nPer[$pp['kode_ta']]['m'] ?? 0) ?></td><td class="num"><?= (int) ($nPer[$pp['kode_ta']]['n'] ?? 0) ?></td><td class="cpl-note"><?= mte_cpl_e((string) $pp['catatan']) ?></td>
-      <td class="cpl-actions-cell"><?php if (!$t): ?><a class="btn btn-sm btn-primary" href="<?= mte_cpl_e(mte_cpl_link(['view' => 'sinkron', 'ta' => $pp['kode_ta'], 'langkah' => '2'])) ?>">Sinkron →</a><?php if ($kosong): ?><form method="post" data-confirm="Hapus <?= mte_cpl_e(mte_cpl_label_semester($pp['kode_ta'])) ?> dari daftar?"><?= mte_cpl_csrf() ?><input type="hidden" name="action" value="hapus_semester"><input type="hidden" name="kode_ta" value="<?= mte_cpl_e($pp['kode_ta']) ?>"><button class="btn btn-sm btn-danger" type="submit">Hapus</button></form><?php endif; ?><?php endif; ?></td></tr>
+      <td class="cpl-actions-cell"><?php if ($t): ?><a class="btn btn-sm" href="<?= mte_cpl_e(mte_cpl_link(['view' => 'sinkron', 'ta' => $pp['kode_ta'], 'langkah' => '3', 'susulan' => '1'])) ?>">Unggah susulan</a><?php endif; ?><?php if (!$t): ?><a class="btn btn-sm btn-primary" href="<?= mte_cpl_e(mte_cpl_link(['view' => 'sinkron', 'ta' => $pp['kode_ta'], 'langkah' => '2'])) ?>">Sinkron →</a><?php if ($kosong): ?><form method="post" data-confirm="Hapus <?= mte_cpl_e(mte_cpl_label_semester($pp['kode_ta'])) ?> dari daftar?"><?= mte_cpl_csrf() ?><input type="hidden" name="action" value="hapus_semester"><input type="hidden" name="kode_ta" value="<?= mte_cpl_e($pp['kode_ta']) ?>"><button class="btn btn-sm btn-danger" type="submit">Hapus</button></form><?php endif; ?><?php endif; ?></td></tr>
   <?php endforeach; ?>
   </tbody></table>
   <form method="post" class="cpl-open-sem" data-confirm="Buka <?= mte_cpl_e(mte_cpl_label_semester($semBaru)) ?> untuk sinkron?">

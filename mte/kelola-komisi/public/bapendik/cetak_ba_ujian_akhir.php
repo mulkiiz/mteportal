@@ -228,7 +228,8 @@ $lembarIndividu = [
         <th style="width:38px;">No.</th>
         <th style="width:225px;">Kedudukan</th>
         <th>Nama</th>
-        <th style="width:95px;">Nilai Akhir</th>
+        <th style="width:80px;">CPMK-1</th>
+        <th style="width:80px;">CPMK-2</th>
       </tr>
     </thead>
     <tbody>
@@ -237,11 +238,13 @@ $lembarIndividu = [
         <td>Pembimbing Utama (Ketua)</td>
         <td><?= e($u['pembimbing_utama_tetap'] ?: '') ?></td>
         <td style="text-align:center;"></td>
+        <td style="text-align:center;"></td>
       </tr>
       <tr>
         <td style="text-align:center;">2</td>
         <td>Pembimbing Pendamping (Anggota)</td>
         <td><?= e($u['pembimbing_pendamping_tetap'] ?: '') ?></td>
+        <td style="text-align:center;"></td>
         <td style="text-align:center;"></td>
       </tr>
       <tr>
@@ -249,10 +252,12 @@ $lembarIndividu = [
         <td>Dosen Penguji Nonpembimbing (Anggota)</td>
         <td><?= e($pengujiNonPemb) ?></td>
         <td style="text-align:center;"></td>
+        <td style="text-align:center;"></td>
       </tr>
       <tr>
-        <td colspan="3" style="text-align:right; font-weight:700;">Nilai Rata-rata (Nilai Akhir)</td>
-        <td style="text-align:center; font-weight:700;"><?= ($u['status'] === 'Selesai' && !empty($u['nilai_akhir'])) ? e($u['nilai_akhir']) : '' ?></td>
+        <td colspan="3" style="text-align:right; font-weight:700;">Nilai Rata-rata</td>
+        <td style="text-align:center;"></td>
+        <td style="text-align:center;"></td>
       </tr>
     </tbody>
   </table>
@@ -260,7 +265,7 @@ $lembarIndividu = [
   <div class="sec-title">C. Keputusan</div>
   <ul class="kep-list">
     <li><span class="cb"></span> Lulus.</li>
-    <li><span class="cb"></span> Belum lulus (mengikuti ujian ulang dalam rentang 7&ndash;30 hari).</li>
+    <li><span class="cb"></span> Belum lulus (mengikuti ujian ulang dalam rentang 7&ndash;14 hari).</li>
   </ul>
 
   <div class="ttd-wrap">
@@ -298,8 +303,11 @@ $lembarIndividu = [
     <tr><td class="lbl">Kedudukan</td><td class="sep">:</td><td><?= e($lembar['kedudukan']) ?></td></tr>
   </table>
 
+  <div style="font-style:italic; font-size:9.5pt; margin-bottom:4px;">
+    CPL-02: Lulusan mampu mengidentifikasi, menganalisis tantangan, dan menerapkan prinsip&dash;prinsip teknik untuk merancang solusi inovatif.
+  </div>
   <div style="font-style:italic; font-size:9.5pt; margin-bottom:6px;">
-    CPL-06: Mampu mempertahankan argumentasi ilmiah secara kritis, etis, dan profesional dalam forum evaluasi komprehensif.
+    CPL-06: Mampu mengkomunikasikan informasi teknis secara efektif, untuk mendorong keterlibatan dan kolaborasi dalam inisiatif pembangunan.
   </div>
 
   <table class="grid-table">
@@ -307,43 +315,47 @@ $lembarIndividu = [
       <tr>
         <th style="width:36px;">No.</th>
         <th>Kriteria Penilaian</th>
-        <th style="width:65px;">Bobot</th>
-        <th style="width:95px;">Nilai (0&ndash;100)</th>
-        <th style="width:105px;">Nilai &times; Bobot</th>
+        <th style="width:55px;">Bobot</th>
+        <th style="width:85px;">Nilai (0&ndash;100)</th>
+        <th style="width:95px;">Nilai Akhir CPMK</th>
+        <th style="width:95px;">Nilai Akhir CPMK</th>
       </tr>
     </thead>
     <tbody>
       <tr>
         <td style="text-align:center;">1</td>
-        <td>Pertahanan Argumentasi Ilmiah</td>
-        <td style="text-align:center;">40%</td>
+        <td>Argumentasi Ilmiah Penelitian/Solusi yang dihasilkan (CPL-02, CPMK-1)</td>
+        <td style="text-align:center;">50%</td>
+        <td></td>
         <td></td>
         <td></td>
       </tr>
       <tr>
         <td style="text-align:center;">2</td>
-        <td>Penguasaan Komprehensif</td>
-        <td style="text-align:center;">30%</td>
+        <td>Penguasaan Komprehensif (CPL-02, CPMK-1)</td>
+        <td style="text-align:center;">50%</td>
+        <td></td>
         <td></td>
         <td></td>
       </tr>
       <tr>
         <td style="text-align:center;">3</td>
-        <td>Etika Akademik dan Profesionalisme</td>
-        <td style="text-align:center;">15%</td>
+        <td>Etika, Komunikasi, dan Profesionalisme (CPL-06, CPMK-2)</td>
+        <td style="text-align:center;">50%</td>
+        <td></td>
         <td></td>
         <td></td>
       </tr>
       <tr>
         <td style="text-align:center;">4</td>
-        <td>Sintesis Kontribusi Akhir</td>
-        <td style="text-align:center;">15%</td>
+        <td>Sintesis Kontribusi dan Inisiatif Pembangunan (CPL-06, CPMK-2)</td>
+        <td style="text-align:center;">50%</td>
+        <td></td>
         <td></td>
         <td></td>
       </tr>
       <tr>
-        <td colspan="2" style="text-align:center; font-weight:700;">Nilai Akhir</td>
-        <td style="text-align:center; font-weight:700;">100%</td>
+        <td colspan="4" style="text-align:center; font-weight:700;">Nilai rata-rata CPMK</td>
         <td></td>
         <td></td>
       </tr>

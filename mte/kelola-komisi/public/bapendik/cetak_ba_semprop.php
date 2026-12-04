@@ -226,9 +226,10 @@ $lembarIndividu = [
     <thead>
       <tr>
         <th style="width:38px;">No.</th>
-        <th style="width:225px;">Kedudukan</th>
+        <th style="width:200px;">Kedudukan</th>
         <th>Nama</th>
-        <th style="width:95px;">Nilai Akhir</th>
+        <th style="width:80px;">CPMK-1</th>
+        <th style="width:80px;">CPMK-2</th>
       </tr>
     </thead>
     <tbody>
@@ -237,11 +238,13 @@ $lembarIndividu = [
         <td>Pembimbing Utama (Ketua)</td>
         <td><?= e($s['pembimbing_utama_tetap'] ?: '') ?></td>
         <td style="text-align:center;"></td>
+        <td style="text-align:center;"></td>
       </tr>
       <tr>
         <td style="text-align:center;">2</td>
         <td>Pembimbing Pendamping (Anggota)</td>
         <td><?= e($s['pembimbing_pendamping_tetap'] ?: '') ?></td>
+        <td style="text-align:center;"></td>
         <td style="text-align:center;"></td>
       </tr>
       <tr>
@@ -249,10 +252,12 @@ $lembarIndividu = [
         <td>Dosen Penguji Nonpembimbing (Anggota)</td>
         <td><?= e($pengujiNonPemb) ?></td>
         <td style="text-align:center;"></td>
+        <td style="text-align:center;"></td>
       </tr>
       <tr>
-        <td colspan="3" style="text-align:right; font-weight:700;">Nilai Rata-rata (Nilai Akhir)</td>
-        <td style="text-align:center; font-weight:700;"><?= ($s['status'] === 'Selesai' && !empty($s['nilai_akhir'])) ? e($s['nilai_akhir']) : '' ?></td>
+        <td colspan="3" style="text-align:right; font-weight:700;">Nilai Rata-rata</td>
+        <td style="text-align:center; font-weight:700;"></td>
+        <td style="text-align:center; font-weight:700;"></td>
       </tr>
     </tbody>
   </table>
@@ -300,8 +305,11 @@ $lembarIndividu = [
     <tr><td class="lbl">Kedudukan</td><td class="sep">:</td><td><?= e($lembar['kedudukan']) ?></td></tr>
   </table>
 
-  <div style="font-style:italic; font-size:9.5pt; margin-bottom:6px;">
+  <div style="font-style:italic; font-size:9.5pt; margin-bottom:4px;">
     CPL-04: Mampu merancang dan melakukan penelitian ilmiah dengan menganalisis kesenjangan pemanfaatan teknologi elektro di masyarakat.
+  </div>
+  <div style="font-style:italic; font-size:9.5pt; margin-bottom:6px;">
+    CPL-06: Mampu mengkomunikasikan informasi teknis secara efektif, untuk mendorong keterlibatan dan kolaborasi dalam inisiatif pembangunan.
   </div>
 
   <table class="grid-table">
@@ -311,42 +319,40 @@ $lembarIndividu = [
         <th>Kriteria Penilaian</th>
         <th style="width:65px;">Bobot</th>
         <th style="width:95px;">Nilai (0&ndash;100)</th>
-        <th style="width:105px;">Nilai &times; Bobot</th>
+        <th style="width:105px;">Nilai Akhir CPMK</th>
       </tr>
     </thead>
     <tbody>
       <tr>
         <td style="text-align:center;">1</td>
-        <td>Analisis Kesenjangan (Research Gap)</td>
-        <td style="text-align:center;">30%</td>
-        <td></td>
-        <td></td>
-      </tr>
-      <tr>
-        <td style="text-align:center;">2</td>
-        <td>Rancangan Metodologi Penelitian</td>
+        <td>Analisis Kesenjangan (CPL-04, CPMK-1)</td>
         <td style="text-align:center;">35%</td>
         <td></td>
         <td></td>
       </tr>
       <tr>
+        <td style="text-align:center;">2</td>
+        <td>Rancangan Metodologi Penelitian (CPL-04, CPMK-1)</td>
+        <td style="text-align:center;">45%</td>
+        <td></td>
+        <td></td>
+      </tr>
+      <tr>
         <td style="text-align:center;">3</td>
-        <td>Tinjauan Pustaka dan Landasan Teori</td>
+        <td>Tinjauan Pustaka dan Landasan Teori (CPL-04, CPMK-1)</td>
         <td style="text-align:center;">20%</td>
         <td></td>
         <td></td>
       </tr>
       <tr>
         <td style="text-align:center;">4</td>
-        <td>Penyampaian dan Diskusi Lisan</td>
-        <td style="text-align:center;">15%</td>
+        <td>Penyampaian dan Diskusi Lisan (CPL-06, CPMK-2)</td>
+        <td style="text-align:center;">100%</td>
         <td></td>
         <td></td>
       </tr>
       <tr>
-        <td colspan="2" style="text-align:center; font-weight:700;">Nilai Akhir</td>
-        <td style="text-align:center; font-weight:700;">100%</td>
-        <td></td>
+        <td colspan="4" style="text-align:center; font-weight:700;">Nilai rata-rata CPMK</td>
         <td></td>
       </tr>
     </tbody>

@@ -540,7 +540,7 @@ function mte_cpl_agregat_prodi(array $ctx, array $hasil): array
  *          "komponen":[{"kode_mk":"MTE25111","nama_mk":"...","pengampu":"...","komponen":"CPMK/Sub CPMK 01","nilai":90,"prosentase":25,"kode_ta":"(opsional)","sia_ref":"(opsional)"}]}]}
  * Komponen satu (mahasiswa, periode, MK) diganti seluruhnya setiap sinkron.
  */
-function mte_cpl_ingest(array $payload, string $sumber, string $oleh): array
+function mte_cpl_ingest(array $payload, string $sumber, string $oleh, bool $susulan = false): array
 {
     $warn = [];
     $defaultTa = isset($payload['kode_ta']) ? trim((string) $payload['kode_ta']) : '';
@@ -587,7 +587,8 @@ function mte_cpl_ingest(array $payload, string $sumber, string $oleh): array
                 }
                 $mhsId = mte_portal_exec("INSERT INTO mte_cpl_mahasiswa (nim, nama, angkatan, ta_masuk, nim_sementara, sumber, sinkron_terakhir) VALUES (?,?,?,?,?, 'sia', NOW())", 'ssisi', [$nim, $nama, $angkatan, $defaultTa !== '' ? $defaultTa : null, strpos($nim, 'TMP-') === 0 ? 1 : 0])['id'];
             }
-            $nMhs++;
+            $nMhs += $susulan ? 0 : 1;
+            $simpanMhs = false;
             $groups = [];
             foreach ((array) ($m['komponen'] ?? []) as $k) {
                 if (!is_array($k)) {
@@ -604,14 +605,22 @@ function mte_cpl_ingest(array $payload, string $sumber, string $oleh): array
             foreach ($groups as $key => $komps) {
                 list($ta, $mk) = explode('|', $key, 2);
                 if (isset($ditutup[$ta])) {
-                    $diabaikan[$ta] = ($diabaikan[$ta] ?? 0) + count($komps);
-                    continue;
+                    // Susulan: semester terkunci hanya menerima MK yang belum punya nilai untuk mahasiswa itu.
+                    $ada = $susulan ? mte_portal_one('SELECT COUNT(*) n FROM mte_cpl_nilai_komponen WHERE mahasiswa_id=? AND kode_ta=? AND kode_mk=?', 'iss', [$mhsId, $ta, $mk]) : null;
+                    if (!$susulan || (int) $ada['n'] > 0) {
+                        $diabaikan[$ta] = ($diabaikan[$ta] ?? 0) + count($komps);
+                        continue;
+                    }
                 }
                 if (!isset($knownTa[$ta])) {
                     mte_cpl_ensure_periode($ta);
                     $knownTa[$ta] = true;
                 }
                 mte_portal_exec('DELETE FROM mte_cpl_nilai_komponen WHERE mahasiswa_id=? AND kode_ta=? AND kode_mk=?', 'iss', [$mhsId, $ta, $mk]);
+                if ($susulan && !$simpanMhs) {
+                    $simpanMhs = true;
+                    $nMhs++;
+                }
                 foreach (array_values($komps) as $i => $k) {
                     $label = trim((string) ($k['komponen'] ?? ''));
                     $nilai = isset($k['nilai']) && is_numeric($k['nilai']) ? max(0.0, min(100.0, (float) $k['nilai'])) : null;
@@ -625,7 +634,7 @@ function mte_cpl_ingest(array $payload, string $sumber, string $oleh): array
             }
         }
         foreach ($diabaikan as $ta => $jml) {
-            $warn[] = 'Periode ' . mte_cpl_label_ta($ta) . ' sudah ditutup: ' . $jml . ' komponen nilai diabaikan (data final tidak diubah).';
+            $warn[] = 'Periode ' . mte_cpl_label_ta($ta) . ' sudah ditutup: ' . $jml . ' komponen nilai diabaikan karena ' . ($susulan ? 'mahasiswa tersebut sudah punya nilai MK itu' : 'data final tidak diubah') . '.';
         }
         $db->commit();
     } catch (Throwable $e) {
@@ -1086,7 +1095,7 @@ function mte_cpl_parse_csv(string $text): array
 }
 
 /** Pratinjau unggahan: cocokkan komponen SIA dengan master bobot yang berlaku pada semester $ta. */
-function mte_cpl_validasi(array $ctx, array $payload, string $ta): array
+function mte_cpl_validasi(array $ctx, array $payload, string $ta, bool $susulan = false): array
 {
     $mk = [];
     $nBaru = 0;
@@ -1099,7 +1108,8 @@ function mte_cpl_validasi(array $ctx, array $payload, string $ta): array
             $galat[] = 'NIM "' . $nim . '" tidak valid.';
             continue;
         }
-        mte_portal_one('SELECT id FROM mte_cpl_mahasiswa WHERE nim=?', 's', [$nim]) ? $nLama++ : $nBaru++;
+        $lama = mte_portal_one('SELECT id FROM mte_cpl_mahasiswa WHERE nim=?', 's', [$nim]);
+        $lama ? $nLama++ : $nBaru++;
         $per = [];
         foreach ((array) ($m['komponen'] ?? []) as $k) {
             $kode = strtoupper(trim((string) ($k['kode_mk'] ?? '')));
@@ -1110,7 +1120,11 @@ function mte_cpl_validasi(array $ctx, array $payload, string $ta): array
             if (!isset($mk[$kode])) {
                 $info = $ctx['mk'][$kode] ?? null;
                 $versi = $info ? mte_cpl_resolve_versi($ctx['versi'], $kode, $ta) : null;
-                $mk[$kode] = ['kode' => $kode, 'nama' => $info['nama'] ?? (string) ($komps[0]['nama_mk'] ?? ''), 'dikenal' => (bool) $info, 'versi' => $versi, 'mhs' => 0, 'pola' => [], 'masalah' => [], 'perubahan' => $versi ? mte_cpl_uraian_perubahan($ctx['versi'], $kode, $versi, $ta) : null];
+                $mk[$kode] = ['kode' => $kode, 'nama' => $info['nama'] ?? (string) ($komps[0]['nama_mk'] ?? ''), 'dikenal' => (bool) $info, 'versi' => $versi, 'mhs' => 0, 'lewat' => [], 'pola' => [], 'masalah' => [], 'perubahan' => $versi ? mte_cpl_uraian_perubahan($ctx['versi'], $kode, $versi, $ta) : null];
+            }
+            if ($susulan && $lama && (int) mte_portal_one('SELECT COUNT(*) n FROM mte_cpl_nilai_komponen WHERE mahasiswa_id=? AND kode_ta=? AND kode_mk=?', 'iss', [(int) $lama['id'], $ta, $kode])['n'] > 0) {
+                $mk[$kode]['lewat'][] = $nim;
+                continue;
             }
             $mk[$kode]['mhs']++;
             $v = $mk[$kode]['versi'];
@@ -1181,6 +1195,25 @@ function mte_cpl_selesai_semester(array $payload, string $ta, string $oleh): arr
     }
     $res = mte_cpl_ingest($payload, 'unggah-semester', $oleh);
     mte_cpl_tutup_periode($ta, 'Ditutup setelah unggah nilai akhir semester', $oleh);
+    $k = mte_cpl_kunci_final(mte_cpl_context(), $oleh, 'otomatis', null, true);
+    $res['dikunci_final'] = (int) $res['dikunci']['dikunci'] + (int) $k['dikunci'];
+    return $res;
+}
+
+/** Unggah susulan ke semester yang sudah dikunci: hanya mahasiswa/MK yang belum punya nilai; nilai lama dan CPL terkunci tidak berubah. */
+function mte_cpl_susulan(array $payload, string $ta, string $oleh): array
+{
+    $p = mte_portal_one('SELECT status FROM mte_cpl_periode WHERE kode_ta=?', 's', [$ta]);
+    if (!$p || $p['status'] !== 'ditutup') {
+        throw new InvalidArgumentException('Unggah susulan hanya untuk semester yang sudah dikunci; gunakan Sinkron akhir semester biasa.');
+    }
+    $payload['kode_ta'] = $ta;
+    foreach ($payload['mahasiswa'] as $i => $m) {
+        foreach ((array) ($m['komponen'] ?? []) as $j => $k) {
+            $payload['mahasiswa'][$i]['komponen'][$j]['kode_ta'] = $ta;
+        }
+    }
+    $res = mte_cpl_ingest($payload, 'unggah-susulan', $oleh, true);
     $k = mte_cpl_kunci_final(mte_cpl_context(), $oleh, 'otomatis', null, true);
     $res['dikunci_final'] = (int) $res['dikunci']['dikunci'] + (int) $k['dikunci'];
     return $res;
@@ -1269,7 +1302,7 @@ function mte_cpl_uraian_perubahan(array $versions, string $kodeMk, array $versi,
         }
     }
     if (!$lama) {
-        return 'Master bobot baru untuk semester ini (' . count($versi['cpmk']) . ' CPMK).';
+        return null; // versi awal kurikulum, bukan perubahan
     }
     $nLama = count($lama['cpmk']);
     $nBaru = count($versi['cpmk']);

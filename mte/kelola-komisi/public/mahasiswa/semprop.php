@@ -162,6 +162,9 @@ require_once __DIR__ . '/../../includes/header.php';
             <a href="../bapendik/cetak_ba_semprop?id=<?= (int)$s['id'] ?>" target="_blank" class="btn btn-primary btn-sm fw-semibold">
               <i class="bi bi-printer me-1"></i>Cetak / Unduh BA Semprop
             </a>
+            <a href="../bapendik/cetak_undangan?tahap=semprop&id=<?= (int)$s['id'] ?>" target="_blank" class="btn btn-outline-primary btn-sm fw-semibold">
+              <i class="bi bi-envelope-paper me-1"></i>Cetak Undangan (FTS-1C)
+            </a>
           <?php endif; ?>
           <?php if (!empty($s['file_ba_ttd'])): ?>
             <a href="download?type=ba_ttd&id=<?= (int)$s['id'] ?>" class="btn btn-outline-success btn-sm">Unduh BA Bertanda Tangan</a>

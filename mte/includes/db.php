@@ -20,6 +20,13 @@ function mte_config(): array
             'password' => '',
             'st_upload_dir' => dirname($path) . '/st_files',
         ];
+
+        // Atas permintaan: MySQL lokal XAMPP, 127.0.0.1:3306, root tanpa password.
+        // (Teruji OK. Nama database & setelan lain tetap dari konfigurasi privat.)
+        $config['host'] = '127.0.0.1';
+        $config['port'] = 3306;
+        $config['username'] = 'root';
+        $config['password'] = '';
     }
     return $config;
 }
@@ -34,7 +41,7 @@ function mte_db(): mysqli
             $candidate = new mysqli($config['host'], $config['username'], $config['password'], $config['database'], (int) $config['port']);
             $candidate->set_charset('utf8mb4');
         } catch (mysqli_sql_exception $error) {
-            error_log('[MTE] Database connection failed: ' . $error->getCode());
+            error_log('[MTE] Database connection failed: ' . $error->getCode() . ' ' . $error->getMessage());
             throw new RuntimeException('Koneksi database MTE belum tersedia.', 0, $error);
         }
         $connection = $candidate;

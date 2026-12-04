@@ -226,9 +226,10 @@ $lembarIndividu = [
     <thead>
       <tr>
         <th style="width:38px;">No.</th>
-        <th style="width:225px;">Kedudukan</th>
+        <th style="width:200px;">Kedudukan</th>
         <th>Nama</th>
-        <th style="width:95px;">Nilai Akhir</th>
+        <th style="width:80px;">CPMK-1</th>
+        <th style="width:80px;">CPMK-2</th>
       </tr>
     </thead>
     <tbody>
@@ -237,11 +238,13 @@ $lembarIndividu = [
         <td>Pembimbing Utama (Ketua)</td>
         <td><?= e($s['pembimbing_utama_tetap'] ?: '') ?></td>
         <td style="text-align:center;"></td>
+        <td style="text-align:center;"></td>
       </tr>
       <tr>
         <td style="text-align:center;">2</td>
         <td>Pembimbing Pendamping (Anggota)</td>
         <td><?= e($s['pembimbing_pendamping_tetap'] ?: '') ?></td>
+        <td style="text-align:center;"></td>
         <td style="text-align:center;"></td>
       </tr>
       <tr>
@@ -249,10 +252,12 @@ $lembarIndividu = [
         <td>Dosen Penguji Nonpembimbing (Anggota)</td>
         <td><?= e($pengujiNonPemb) ?></td>
         <td style="text-align:center;"></td>
+        <td style="text-align:center;"></td>
       </tr>
       <tr>
-        <td colspan="3" style="text-align:right; font-weight:700;">Nilai Rata-rata (Nilai Akhir)</td>
-        <td style="text-align:center; font-weight:700;"><?= ($s['status'] === 'Selesai' && !empty($s['nilai_akhir'])) ? e($s['nilai_akhir']) : '' ?></td>
+        <td colspan="3" style="text-align:right; font-weight:700;">Nilai Rata-rata</td>
+        <td style="text-align:center; font-weight:700;"></td>
+        <td style="text-align:center; font-weight:700;"></td>
       </tr>
     </tbody>
   </table>
@@ -273,8 +278,110 @@ $lembarIndividu = [
   </div>
 </div>
 
-<!-- ==================== HALAMAN 2–4: LEMBAR PENILAIAN INDIVIDU ==================== -->
-<?php foreach ($lembarIndividu as $lembar): ?>
+<!-- ==================== HALAMAN 2: LEMBAR PENILAIAN INDIVIDU — PEMBIMBING UTAMA ==================== -->
+<div class="page page-break">
+  <div class="kop-wrap">
+    <img src="../assets/logo_unsoed.png" alt="Logo Unsoed" class="kop-logo">
+    <div class="kop-text">
+      <div class="l1">KEMENTERIAN PENDIDIKAN TINGGI, SAINS, DAN TEKNOLOGI</div>
+      <div class="l2">UNIVERSITAS JENDERAL SOEDIRMAN</div>
+      <div class="l3">FAKULTAS TEKNIK</div>
+      <div class="l4">PROGRAM STUDI MAGISTER TEKNIK ELEKTRO</div>
+      <div class="l5">FT Unsoed, Jalan Mayor Jenderal Sungkono Km. 05, Kalimanah, Purbalingga, Jawa Tengah 53371<br>Laman: mte.ft.unsoed.ac.id &bull; Email: mte@unsoed.ac.id</div>
+    </div>
+  </div>
+  <div class="double-rule"></div>
+  <div class="form-code-wrap"><span class="form-code">FTS-2B</span></div>
+
+  <div class="doc-title">BERITA ACARA SEMINAR HASIL TESIS</div>
+  <div class="doc-subtitle">Lembar Penilaian Individu &mdash; Pembimbing Utama</div>
+
+  <table class="id-table" style="margin-bottom:14px;">
+    <tr><td class="lbl">Nama Mahasiswa</td><td class="sep">:</td><td><?= e($s['nama']) ?></td></tr>
+    <tr><td class="lbl">NIM</td><td class="sep">:</td><td><?= e($s['nim']) ?></td></tr>
+    <tr><td class="lbl">Judul Tesis</td><td class="sep">:</td><td><?= e($s['judul_tesis_akhir']) ?></td></tr>
+    <tr><td class="lbl" style="padding-top:10px;">Nama Penguji</td><td class="sep" style="padding-top:10px;">:</td><td style="padding-top:10px;"><?= e($s['pembimbing_utama_tetap'] ?: '') ?></td></tr>
+    <tr><td class="lbl">Kedudukan</td><td class="sep">:</td><td>Pembimbing Utama</td></tr>
+  </table>
+
+  <div style="font-style:italic; font-size:9.5pt; margin-bottom:4px;">
+    CPL-04: Mampu merancang dan melakukan penelitian ilmiah dengan menganalisis kesenjangan pemanfaatan teknologi elektro di masyarakat.
+  </div>
+  <div style="font-style:italic; font-size:9.5pt; margin-bottom:6px;">
+    CPL-06: Mampu mengkomunikasikan informasi teknis secara efektif, untuk mendorong keterlibatan dan kolaborasi dalam inisiatif pembangunan.
+  </div>
+
+  <table class="grid-table">
+    <thead>
+      <tr>
+        <th style="width:36px;">No.</th>
+        <th>Kriteria Penilaian</th>
+        <th style="width:55px;">Bobot</th>
+        <th style="width:85px;">Nilai (0&ndash;100)</th>
+        <th style="width:95px;">Nilai Akhir CPMK</th>
+        <th style="width:95px;">Nilai Akhir CPMK</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="text-align:center;">1</td>
+        <td>Kualitas Penulisan Naskah (CPL-04, CPMK-1)</td>
+        <td style="text-align:center;">35%</td>
+        <td></td>
+        <td></td>
+        <td></td>
+      </tr>
+      <tr>
+        <td style="text-align:center;">2</td>
+        <td>Penyajian Data dan Interpretasi (CPL-04, CPMK-1)</td>
+        <td style="text-align:center;">45%</td>
+        <td></td>
+        <td></td>
+        <td></td>
+      </tr>
+      <tr>
+        <td style="text-align:center;">3</td>
+        <td>Pemaparan Lisan dan Media Visual (CPL-04, CPMK-1)</td>
+        <td style="text-align:center;">20%</td>
+        <td></td>
+        <td></td>
+        <td></td>
+      </tr>
+      <tr>
+        <td style="text-align:center;">4</td>
+        <td>Argumentasi Ilmiah (CPL-06, CPMK-2)</td>
+        <td style="text-align:center;">100%</td>
+        <td></td>
+        <td></td>
+        <td></td>
+      </tr>
+      <tr>
+        <td colspan="4" style="text-align:center; font-weight:700;">Nilai rata-rata CPMK</td>
+        <td></td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div style="font-style:italic; font-size:9pt; margin-top:6px;">
+    Rentang: Sangat Baik (80&ndash;100), Baik (70&ndash;79), Cukup/Kurang (&lt;70).
+  </div>
+
+  <div class="ttd-wrap">
+    Purbalingga, <?= $s['tanggal_seminar'] ? e(tgl_indo($s['tanggal_seminar'])) : '............................ 20....' ?><br>
+    Penguji,
+    <div class="ttd-space"></div>
+    ( <?= !empty($s['pembimbing_utama_tetap']) ? e($s['pembimbing_utama_tetap']) : '................................................' ?> )
+  </div>
+</div>
+
+<!-- ==================== HALAMAN 3–4: LEMBAR PENILAIAN INDIVIDU — PEMBIMBING PENDAMPING & PENGUJI ==================== -->
+<?php
+$lembarSisa = [
+    ['kedudukan' => 'Pembimbing Pendamping', 'nama' => $s['pembimbing_pendamping_tetap'] ?: ''],
+    ['kedudukan' => 'Dosen Penguji Nonpembimbing', 'nama' => $pengujiNonPemb],
+];
+foreach ($lembarSisa as $lembar): ?>
 <div class="page page-break">
   <div class="kop-wrap">
     <img src="../assets/logo_unsoed.png" alt="Logo Unsoed" class="kop-logo">

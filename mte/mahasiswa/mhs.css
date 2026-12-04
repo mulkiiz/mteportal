@@ -1,0 +1,55 @@
+/* ===== Portal Mahasiswa · Komisi Tesis ===== */
+.mhs-app{--k-ok:#16a34a;--k-warn:#ea580c;--k-info:#2563eb;--k-muted:#64748b;--k-bg:#f8fafc;--k-border:#e2e8f0;--k-radius:8px}
+.mhs-main{max-width:800px;margin:0 auto;padding:1.5rem 1rem 3rem}
+.mhs-user{font-size:.85rem;color:var(--k-muted)}
+
+/* login */
+.mhs-login-box{max-width:400px;margin:3rem auto;background:#fff;border:1px solid var(--k-border);border-radius:var(--k-radius);padding:2rem}
+.mhs-login-box h1{font-size:1.3rem;margin:0 0 .5rem}
+.mhs-login-box p{font-size:.9rem;color:var(--k-muted);margin-bottom:1.25rem}
+.mhs-login-box label{display:block;font-size:.875rem;font-weight:500;margin-bottom:.75rem}
+.mhs-login-box input{width:100%;margin-top:.2rem}
+.mhs-full{width:100%}
+.mhs-otp-info{padding:.6rem .8rem;background:#eff6ff;border-radius:6px;font-size:.85rem;color:#1e40af;margin-bottom:1rem}
+.mhs-resend{margin-top:.75rem;text-align:center}
+
+/* welcome */
+.mhs-welcome{margin-bottom:1.5rem}
+.mhs-welcome h1{font-size:1.3rem;margin:0 0 .25rem}
+
+/* reuse komisi panel */
+.mhs-section-title{font-size:1.1rem;margin:1.5rem 0 .5rem}
+.mhs-help{font-size:.85rem;color:var(--k-muted);margin-bottom:1rem;padding:.6rem .8rem;background:#fffbeb;border:1px solid #fde68a;border-radius:6px}
+
+/* stages */
+.mhs-stage{background:#fff;border:1px solid var(--k-border);border-radius:var(--k-radius);margin-bottom:1rem;overflow:hidden}
+.mhs-stage-head{display:flex;align-items:center;justify-content:space-between;padding:.75rem 1rem;background:var(--k-bg);border-bottom:1px solid var(--k-border)}
+.mhs-stage-head h3{margin:0;font-size:1rem}
+.mhs-stage-no{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;background:var(--k-info);color:#fff;border-radius:50%;font-size:.8rem;margin-right:.4rem}
+.mhs-stage-body{padding:1rem}
+
+/* forms block */
+.mhs-forms-block{margin-bottom:.75rem;font-size:.9rem}
+.mhs-forms-list{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.3rem}
+.mhs-form-link{display:inline-block;font-size:.8rem;padding:.3rem .7rem;background:#eff6ff;border:1px solid #bfdbfe;border-radius:4px;color:var(--k-info);text-decoration:none;font-weight:500}
+.mhs-form-link:hover{background:#dbeafe}
+
+/* drive block */
+.mhs-drive-block{margin-bottom:.75rem;font-size:.9rem;padding:.6rem .8rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px}
+.mhs-drive-current{margin:.3rem 0}
+.mhs-drive-current a{word-break:break-all;color:var(--k-info)}
+.mhs-drive-form{margin-top:.4rem}
+.mhs-drive-row{display:flex;gap:.5rem;align-items:center}
+.mhs-drive-row input{flex:1}
+
+/* info */
+.mhs-stage-info{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.4rem 1rem;margin-top:.5rem}
+.mhs-stage-info dt{font-size:.8rem;color:var(--k-muted)}
+.mhs-stage-info dd{margin:0;font-weight:500}
+.mhs-stage-extra{font-size:.9rem;margin:.3rem 0}
+.mhs-stage-nomor{margin-top:.5rem;padding-top:.5rem;border-top:1px dashed var(--k-border)}
+
+/* footer */
+.mhs-footer{text-align:center;padding:1.5rem 1rem;font-size:.8rem;color:var(--k-muted)}
+
+@media(max-width:600px){.mhs-drive-row{flex-direction:column}.mhs-drive-row input{width:100%}}

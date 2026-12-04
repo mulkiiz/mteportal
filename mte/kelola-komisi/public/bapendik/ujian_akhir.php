@@ -122,7 +122,8 @@ require_once __DIR__ . '/../../includes/header.php';
                 <td class="text-end text-nowrap">
                   <a href="?id=<?= (int)$r['id'] ?>" class="btn btn-sm btn-primary">Kelola</a>
                   <?php if (in_array($r['status'], ['BA Terbit - Siap Ujian Akhir', 'BA Diunggah - Menunggu Nilai Bapendik', 'Selesai'], true)): ?>
-                    <a href="cetak_ba_ujian_akhir?id=<?= (int)$r['id'] ?>" target="_blank" class="btn btn-sm btn-success" title="Cetak BA"><i class="bi bi-printer"></i></a>
+                    <a href="cetak_ba_ujian_akhir?id=<?= (int)$r['id'] ?>" target="_blank" class="btn btn-sm btn-success" title="Cetak BA (FTS-3B)"><i class="bi bi-printer"></i></a>
+                    <a href="cetak_undangan?tahap=ujian_akhir&id=<?= (int)$r['id'] ?>" target="_blank" class="btn btn-sm btn-outline-primary" title="Cetak Undangan (FTS-3C)"><i class="bi bi-envelope-paper"></i></a>
                   <?php endif; ?>
                 </td>
               </tr>
@@ -162,6 +163,7 @@ require_once __DIR__ . '/../../includes/header.php';
           <?php endif; ?>
           <?php if (in_array($selected['status'], ['BA Terbit - Siap Ujian Akhir', 'BA Diunggah - Menunggu Nilai Bapendik', 'Selesai'], true)): ?>
             <a href="cetak_ba_ujian_akhir?id=<?= (int)$selected['id'] ?>" target="_blank" class="btn btn-success btn-sm fw-semibold"><i class="bi bi-printer me-1"></i>Cetak BA</a>
+            <a href="cetak_undangan?tahap=ujian_akhir&id=<?= (int)$selected['id'] ?>" target="_blank" class="btn btn-primary btn-sm fw-semibold"><i class="bi bi-envelope-paper me-1"></i>Cetak Undangan (FTS-3C)</a>
           <?php endif; ?>
           <?php if (!empty($selected['file_ba_ttd'])): ?>
             <a href="download?type=ba_ttd_ujian&id=<?= (int)$selected['id'] ?>" class="btn btn-info btn-sm text-dark fw-semibold"><i class="bi bi-file-earmark-check me-1"></i>Unduh BA TTD Mhs</a>

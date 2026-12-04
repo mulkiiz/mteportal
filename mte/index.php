@@ -14,7 +14,7 @@ $portalPath = $basePath . '/';
 $assetPath = $basePath . '/simulasi_assets';
 $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $routePath = is_string($requestPath) ? rtrim($requestPath, '/') : '';
-$adminTools = ['kelola-st' => 'kelola_st.php', 'simulasi-akreditasi' => 'simulasi.php', 'hitung-cpl' => 'hitung_cpl.php'];
+$adminTools = ['kelola-st' => 'kelola_st.php', 'kelola-komisi' => 'kelola_komisi.php', 'simulasi-akreditasi' => 'simulasi.php', 'hitung-cpl' => 'hitung_cpl.php'];
 if ($routePath === $basePath . '/masuk') {
     header('X-Robots-Tag: noindex, nofollow');
     define('MTE_PORTAL_ROUTED', true);
@@ -44,6 +44,14 @@ foreach ($adminTools as $tool => $legacyFile) {
         require __DIR__ . '/' . $tool . '/index.php';
         exit;
     }
+}
+// Portal mahasiswa (komisi tesis) — tanpa login admin
+if ($routePath === $basePath . '/mahasiswa') {
+    header('X-Robots-Tag: noindex, nofollow');
+    define('MTE_PORTAL_ROUTED', true);
+    require_once __DIR__ . '/includes/portal_lib.php';
+    require __DIR__ . '/mahasiswa/index.php';
+    exit;
 }
 
 $bagian = [
@@ -584,7 +592,7 @@ if ($seoRequest === 'robots.txt') {
     header('X-Robots-Tag: noindex, nofollow');
     $seoBasePath = $seoBaseUrl !== '' ? (string) (parse_url($seoBaseUrl, PHP_URL_PATH) ?: '') : $basePath;
     $robotsPrefix = rtrim($seoBasePath, '/') . '/';
-    echo "User-agent: *\nAllow: /\nDisallow: {$robotsPrefix}admin/\nDisallow: {$robotsPrefix}masuk\nDisallow: {$robotsPrefix}kelola-st/\nDisallow: {$robotsPrefix}simulasi-akreditasi/\nDisallow: {$robotsPrefix}hitung-cpl/\n";
+    echo "User-agent: *\nAllow: /\nDisallow: {$robotsPrefix}admin/\nDisallow: {$robotsPrefix}masuk\nDisallow: {$robotsPrefix}kelola-st/\nDisallow: {$robotsPrefix}kelola-komisi/\nDisallow: {$robotsPrefix}simulasi-akreditasi/\nDisallow: {$robotsPrefix}hitung-cpl/\n";
     if ($seoBaseUrl !== '') {
         echo 'Sitemap: ' . mteSeoAbsoluteUrl($seoBaseUrl, '/sitemap.xml') . "\n";
     }
@@ -1057,14 +1065,15 @@ header("Content-Security-Policy: default-src 'none'; img-src 'self' data:; scrip
                             <article class="method-card detail-article document-detail">
                                 <span class="news-type-tag">DOKUMEN PROGRAM STUDI</span>
                                 <h3><?= mteEscape($dokumenDetail['judul']) ?></h3>
+                                <?php $isHtmlDoc = strtoupper((string) $dokumenDetail['jenis']) === 'HTML' || strtolower((string) pathinfo((string) $dokumenDetail['file'], PATHINFO_EXTENSION)) === 'html'; ?>
                                 <div class="document-meta">
-                                    <span>Format</span><strong>PDF</strong>
+                                    <span>Format</span><strong><?= mteEscape($isHtmlDoc ? 'HTML Interaktif' : 'PDF') ?></strong>
                                     <span>Nama berkas</span><strong><?= mteEscape($dokumenDetail['file']) ?></strong>
                                 </div>
                                 <div class="rich-content"><?= mteBodyHtml((string) $dokumenDetail['narasi']) ?></div>
-                                <a class="button document-download" href="<?= mteEscape($portalPath . 'unggah/' . mteEncodePath($dokumenDetail['file'])) ?>" download>
+                                <a class="button document-download" href="<?= mteEscape($portalPath . 'unggah/' . mteEncodePath($dokumenDetail['file'])) ?>"<?= $isHtmlDoc ? ' target="_blank" rel="noopener"' : ' download' ?>>
                                     <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>
-                                    Unduh dokumen PDF
+                                    <?= $isHtmlDoc ? 'Buka Halaman Interaktif' : 'Unduh dokumen PDF' ?>
                                 </a>
                             </article>
                         <?php else: ?>
@@ -1074,9 +1083,10 @@ header("Content-Security-Policy: default-src 'none'; img-src 'self' data:; scrip
                                         <span class="mini-label"><?= mteEscape($item['jenis']) ?></span>
                                         <h3><?= mteEscape($item['judul']) ?></h3>
                                         <p><?= mteEscape($item['keterangan']) ?></p>
+                                        <?php $isHtmlItem = strtoupper((string) $item['jenis']) === 'HTML' || strtolower((string) pathinfo((string) $item['file'], PATHINFO_EXTENSION)) === 'html'; ?>
                                         <div class="document-actions">
                                             <a href="<?= mteUrlDetailDokumen($basePath, $item['id'], $halamanDokumen) ?>">Detail dokumen <?php mteIcon($assetPath, 'arrow'); ?></a>
-                                            <a class="download-icon" href="<?= mteEscape($portalPath . 'unggah/' . mteEncodePath($item['file'])) ?>" download aria-label="Unduh <?= mteEscape($item['judul']) ?> PDF">
+                                            <a class="download-icon" href="<?= mteEscape($portalPath . 'unggah/' . mteEncodePath($item['file'])) ?>"<?= $isHtmlItem ? ' target="_blank" rel="noopener"' : ' download' ?> aria-label="<?= $isHtmlItem ? 'Buka' : 'Unduh' ?> <?= mteEscape($item['judul']) ?>">
                                                 <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>
                                             </a>
                                         </div>
