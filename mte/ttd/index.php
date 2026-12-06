@@ -61,11 +61,33 @@ if ($fatal === '' && isset($_GET['dl_final']) && is_string($_GET['dl_final'])) {
 $auth = $fatal === '' ? mte_ttd_current_auth() : null;
 $portalAdmin = $fatal === '' ? mte_portal_current_user() : null;
 
-// 3. Signer PDF preview/download — requires authenticated Google user (or portal admin)
+$verifyCode = isset($_GET['v']) && is_string($_GET['v']) ? trim($_GET['v']) : '';
+$signToken = isset($_GET['token']) && is_string($_GET['token']) ? trim($_GET['token']) : '';
+
+// Shortcut logout for TTD portal (preserves /admin session if used for switching to signer login)
+if ($fatal === '' && isset($_GET['logout'])) {
+    unset($_SESSION['mte_ttd_auth_email'], $_SESSION['mte_ttd_pending_otp']);
+    $_SESSION['mte_ttd_logged_out'] = true;
+    header('Location: ' . $ttdRootUrl, true, 303);
+    exit;
+}
+
+// Entry from Dashboard Admin: no extra login required when Portal Admin session is active
+if ($fatal === '' && (($_GET['from'] ?? '') === 'admin')) {
+    if ($portalAdmin) {
+        unset($_SESSION['mte_ttd_logged_out'], $_SESSION['mte_ttd_auth_email'], $_SESSION['mte_ttd_pending_otp']);
+        header('Location: ' . $ttdRootUrl, true, 303);
+        exit;
+    }
+    header('Location: ' . $basePortal . '/masuk?lanjut=ttd', true, 303);
+    exit;
+}
+
+// 3. Signer PDF preview/download — requires authenticated signer (or portal admin)
 if ($fatal === '' && isset($_GET['dl_token']) && is_string($_GET['dl_token'])) {
     if (!$auth && !$portalAdmin) {
         http_response_code(401);
-        exit('Silakan masuk dengan akun Google terdaftar terlebih dahulu.');
+        exit('Silakan masuk terlebih dahulu.');
     }
     $ctx = mte_ttd_get_step_by_token($_GET['dl_token']);
     if (!$ctx) {
@@ -80,51 +102,118 @@ if ($fatal === '' && isset($_GET['dl_token']) && is_string($_GET['dl_token'])) {
     mte_ttd_stream_pdf(mte_ttd_master_path((string) $doc['file_master_simpan']), (string) $doc['file_master_asli'], $inline);
 }
 
-$verifyCode = isset($_GET['v']) && is_string($_GET['v']) ? trim($_GET['v']) : '';
-$signToken = isset($_GET['token']) && is_string($_GET['token']) ? trim($_GET['token']) : '';
-$lanjutParam = isset($_GET['lanjut']) && is_string($_GET['lanjut']) ? trim($_GET['lanjut']) : '';
+// Admin Kelola-TTD mode served directly at /ttd/ when Portal Admin is active and not logged out of TTD
+if (
+    $fatal === ''
+    && $verifyCode === ''
+    && $signToken === ''
+    && $portalAdmin
+    && empty($_SESSION['mte_ttd_logged_out'])
+    && !$auth
+    && empty($_SESSION['mte_ttd_pending_otp'])
+) {
+    require dirname(__DIR__) . '/kelola-ttd/index.php';
+    exit;
+}
 
-// 4. Handle POST actions (Google credential login, logout, or signing decision)
+// 4. Handle POST actions (password + OTP login, password change, logout, or signing decision)
 if ($fatal === '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     try {
-        // Google Identity Services callback posts `credential` + `csrf_token`
-        if (isset($_POST['credential']) && is_string($_POST['credential']) && $_POST['credential'] !== '') {
-            mte_portal_require_csrf();
-            $expectedNonce = (string) ($_SESSION['mte_ttd_google_nonce'] ?? '');
-            $verifiedGoogle = mte_ttd_verify_google_credential($_POST['credential'], $expectedNonce);
+        mte_portal_require_csrf();
+        $aksi = (string) ($_POST['aksi'] ?? $_POST['action'] ?? '');
 
-            // Strict whitelist check: immediately throws if email is NOT in active mte_ttd_pejabat / pengelola_emails!
-            $authorized = mte_ttd_authorize_email($verifiedGoogle['email']);
+        if ($aksi === 'cancel_otp') {
+            unset($_SESSION['mte_ttd_pending_otp']);
+            header('Location: ' . $ttdRootUrl . ($signToken !== '' ? '?token=' . rawurlencode($signToken) : ''), true, 303);
+            exit;
+        } elseif ($aksi === 'login_password') {
+            $emailInput = strtolower(trim((string) ($_POST['email'] ?? '')));
+            $passwordInput = (string) ($_POST['password'] ?? '');
+            $postToken = trim((string) ($_POST['lanjut_token'] ?? ''));
+
+            // Step 1: Verify registered email AND password first BEFORE sending OTP
+            $authorized = mte_ttd_verify_login_password($emailInput, $passwordInput);
+
+            // Step 2: Generate & send 6-digit OTP to the verified registered email
+            $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            [$ok, $mailMsg] = mte_ttd_send_login_otp($authorized['email'], $authorized['nama'], $otp);
+            if (!$ok) {
+                throw new RuntimeException('Gagal mengirim kode OTP ke ' . $authorized['email'] . ': ' . $mailMsg);
+            }
+
+            $_SESSION['mte_ttd_pending_otp'] = [
+                'email' => $authorized['email'],
+                'nama' => $authorized['nama'],
+                'otp_hash' => password_hash($otp, PASSWORD_DEFAULT),
+                'expires_at' => time() + 600,
+                'lanjut_token' => ($postToken !== '' && preg_match('/^[A-Fa-f0-9]{20,64}$/', $postToken)) ? $postToken : '',
+            ];
+            $flash = ['success', 'Kode OTP 6 digit telah dikirim ke ' . $authorized['email'] . '.'];
+        } elseif ($aksi === 'resend_otp') {
+            $pending = $_SESSION['mte_ttd_pending_otp'] ?? null;
+            if (!is_array($pending) || empty($pending['email'])) {
+                throw new InvalidArgumentException('Sesi OTP tidak ditemukan. Silakan masuk ulang.');
+            }
+            $authorized = mte_ttd_authorize_email((string) $pending['email']);
+            $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            [$ok, $mailMsg] = mte_ttd_send_login_otp($authorized['email'], $authorized['nama'], $otp);
+            if (!$ok) {
+                throw new RuntimeException('Gagal mengirim ulang kode OTP: ' . $mailMsg);
+            }
+            $pending['otp_hash'] = password_hash($otp, PASSWORD_DEFAULT);
+            $pending['expires_at'] = time() + 600;
+            $_SESSION['mte_ttd_pending_otp'] = $pending;
+            $flash = ['success', 'Kode OTP baru telah dikirim ke ' . $authorized['email'] . '.'];
+        } elseif ($aksi === 'verify_otp') {
+            $pending = $_SESSION['mte_ttd_pending_otp'] ?? null;
+            $otpInput = trim((string) ($_POST['otp'] ?? ''));
+            if (!is_array($pending) || empty($pending['email']) || empty($pending['otp_hash'])) {
+                throw new InvalidArgumentException('Sesi OTP telah berakhir. Silakan ulangi proses masuk.');
+            }
+            if (time() > (int) ($pending['expires_at'] ?? 0)) {
+                unset($_SESSION['mte_ttd_pending_otp']);
+                throw new InvalidArgumentException('Kode OTP kedaluwarsa. Silakan masuk kembali.');
+            }
+            if (!preg_match('/^\d{6}$/', $otpInput) || !password_verify($otpInput, (string) $pending['otp_hash'])) {
+                throw new InvalidArgumentException('Kode OTP tidak valid.');
+            }
+
+            $authorized = mte_ttd_authorize_email((string) $pending['email']);
+            $postToken = trim((string) ($pending['lanjut_token'] ?? ''));
 
             session_regenerate_id(true);
             $_SESSION['mte_ttd_auth_email'] = $authorized['email'];
             $_SESSION['mte_portal_csrf'] = bin2hex(random_bytes(32));
-            unset($_SESSION['mte_ttd_google_nonce']);
+            unset($_SESSION['mte_ttd_pending_otp'], $_SESSION['mte_ttd_logged_out']);
 
-            $postLanjut = trim((string) ($_POST['lanjut'] ?? ''));
-            $postToken = trim((string) ($_POST['lanjut_token'] ?? ''));
             if ($postToken !== '' && preg_match('/^[A-Fa-f0-9]{20,64}$/', $postToken)) {
                 header('Location: ' . mte_ttd_sign_url($postToken), true, 303);
                 exit;
             }
-            if ($postLanjut === 'kelola-ttd' && $authorized['is_pengelola']) {
-                header('Location: ' . $basePortal . '/kelola-ttd/', true, 303);
-                exit;
+            header('Location: ' . $ttdRootUrl, true, 303);
+            exit;
+        } elseif ($aksi === 'keluar') {
+            unset($_SESSION['mte_ttd_auth_email'], $_SESSION['mte_ttd_pending_otp'], $_SESSION['mte_ttd_pejabat_id']);
+            $_SESSION['mte_ttd_logged_out'] = true;
+            header('Location: ' . $ttdRootUrl, true, 303);
+            exit;
+        } elseif ($aksi === 'ubah_sandi') {
+            if (!$auth) {
+                throw new RuntimeException('Sesi masuk berakhir. Silakan masuk kembali.');
             }
-            header('Location: ' . $ttdRootUrl, true, 303);
+            $currentPass = (string) ($_POST['current_password'] ?? '');
+            $newPass = (string) ($_POST['new_password'] ?? '');
+            $confirmPass = (string) ($_POST['confirm_password'] ?? '');
+            if ($newPass !== $confirmPass) {
+                throw new InvalidArgumentException('Konfirmasi kata sandi baru tidak cocok.');
+            }
+            mte_ttd_change_signer_password($auth['email'], $currentPass, $newPass);
+            $_SESSION['mte_ttd_pub_flash'] = ['success', 'Kata sandi berhasil diperbarui.'];
+            header('Location: ' . $ttdRootUrl . '?ubah_sandi=1', true, 303);
             exit;
-        }
-
-        mte_portal_require_csrf();
-        $action = (string) ($_POST['action'] ?? '');
-
-        if ($action === 'keluar') {
-            unset($_SESSION['mte_ttd_auth_email'], $_SESSION['mte_ttd_pejabat_id']);
-            header('Location: ' . $ttdRootUrl, true, 303);
-            exit;
-        } elseif ($action === 'keputusan_ttd') {
-            if (!$auth && !$portalAdmin) {
-                throw new RuntimeException('Sesi masuk berakhir. Silakan masuk kembali dengan akun Google Anda.');
+        } elseif ($aksi === 'keputusan_ttd') {
+            if (!$auth) {
+                throw new RuntimeException('Sesi masuk berakhir. Silakan masuk kembali menggunakan kata sandi dan OTP email Anda.');
             }
             $token = trim((string) ($_POST['token'] ?? ''));
             $ctx = mte_ttd_get_step_by_token($token);
@@ -132,18 +221,14 @@ if ($fatal === '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 throw new InvalidArgumentException('Tautan persetujuan tidak ditemukan atau sudah tidak berlaku.');
             }
             $step = $ctx['step'];
-            $canAct = (bool) $portalAdmin;
-            if ($auth) {
-                if (in_array((int) ($step['pejabat_id'] ?? 0), $auth['pejabat_ids'], true)) {
-                    $canAct = true;
-                } elseif (!empty($step['pejabat_email']) && strtolower(trim((string) $step['pejabat_email'])) === $auth['email']) {
-                    $canAct = true;
-                } elseif ($auth['is_pengelola']) {
-                    $canAct = true;
-                }
+            $canAct = false;
+            if (in_array((int) ($step['pejabat_id'] ?? 0), $auth['pejabat_ids'], true)) {
+                $canAct = true;
+            } elseif (!empty($step['pejabat_email']) && strtolower(trim((string) $step['pejabat_email'])) === $auth['email']) {
+                $canAct = true;
             }
             if (!$canAct) {
-                throw new InvalidArgumentException('Akun email Anda (' . ($auth['email'] ?? '') . ') bukan penandatangan untuk urutan ini.');
+                throw new InvalidArgumentException('Akun email Anda (' . $auth['email'] . ') bukan penandatangan untuk urutan ini.');
             }
 
             $decision = (string) ($_POST['keputusan'] ?? '');
@@ -159,6 +244,8 @@ if ($fatal === '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $_SESSION['mte_ttd_pub_flash'] = ['success', $msg];
             header('Location: ' . mte_ttd_sign_url($token), true, 303);
             exit;
+        } else {
+            throw new InvalidArgumentException('Permintaan tidak dikenali.');
         }
     } catch (InvalidArgumentException $e) {
         $error = $e->getMessage();
@@ -174,18 +261,17 @@ if ($fatal === '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 
 $csrfToken = mte_portal_csrf_token();
+$pendingOtp = ($fatal === '' && !empty($_SESSION['mte_ttd_pending_otp']) && is_array($_SESSION['mte_ttd_pending_otp']))
+    ? $_SESSION['mte_ttd_pending_otp']
+    : null;
 
 /* ============================================================================
- * MODE A: FRONT GOOGLE LOGIN SCREEN (Identical style to /tesis/ Komisi Studi Akhir MTE)
- * Shown whenever verifyCode is empty AND user is not logged in via Google!
+ * MODE A: FRONT LOGIN SCREEN (Password + OTP Email, matching /komisi flow)
+ * Shown whenever verifyCode is empty AND signer is not logged in!
  * ============================================================================ */
 if ($verifyCode === '' && !$auth && $fatal === ''):
-    if (empty($_SESSION['mte_ttd_google_nonce'])) {
-        $_SESSION['mte_ttd_google_nonce'] = bin2hex(random_bytes(24));
-    }
-    $googleNonce = (string) $_SESSION['mte_ttd_google_nonce'];
-    $googleClientId = mte_ttd_google_client_id();
-    $formAction = $ttdRootUrl;
+    $formAction = $ttdRootUrl . ($signToken !== '' ? '?token=' . rawurlencode($signToken) : '');
+    $lanjutTokenVal = $signToken !== '' ? $signToken : (string) ($pendingOtp['lanjut_token'] ?? '');
 ?>
 <!doctype html>
 <html lang="id">
@@ -194,7 +280,7 @@ if ($verifyCode === '' && !$auth && $fatal === ''):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Masuk · Kelola TTD Digital MTE</title>
 <link rel="icon" href="<?= mte_ttd_e($logoUrl) ?>">
-<link rel="stylesheet" href="<?= mte_ttd_e($basePortal) ?>/ttd/masuk.css?v=1">
+<link rel="stylesheet" href="<?= mte_ttd_e($basePortal) ?>/ttd/masuk.css?v=2">
 </head>
 <body>
 <main>
@@ -212,39 +298,60 @@ if ($verifyCode === '' && !$auth && $fatal === ''):
 <section class="access" aria-labelledby="login-title">
   <a class="back" href="<?= mte_ttd_e($basePortal) ?>/"><span aria-hidden="true">←</span> Portal MTE</a>
   <div class="login">
-    <h2 id="login-title">Masuk ke portal TTD</h2>
-
-    <?php if ($error !== ''): ?>
-      <div class="login-alert" role="alert"><?= mte_ttd_e($error) ?></div>
+    <?php if ($pendingOtp): ?>
+      <h2 id="login-title">Verifikasi OTP Email</h2>
+      <?php if ($error !== ''): ?>
+        <div class="login-alert" role="alert"><?= mte_ttd_e($error) ?></div>
+      <?php endif; ?>
+      <?php if ($flash): ?>
+        <div class="login-alert is-ok" role="status"><?= mte_ttd_e($flash[1]) ?></div>
+      <?php endif; ?>
+      <p>Masukkan kode OTP 6 digit yang dikirim ke <strong><?= mte_ttd_e((string) $pendingOtp['email']) ?></strong>.</p>
+      <form method="post" action="<?= mte_ttd_e($formAction) ?>" class="login-form">
+        <input type="hidden" name="csrf_token" value="<?= mte_ttd_e($csrfToken) ?>">
+        <input type="hidden" name="aksi" value="verify_otp">
+        <label class="login-field">Kode OTP (6 Digit)
+          <input type="text" name="otp" class="login-otp-input" maxlength="6" pattern="\d{6}" inputmode="numeric" placeholder="000000" required autofocus>
+        </label>
+        <button type="submit" class="login-btn">Verifikasi &amp; Masuk</button>
+      </form>
+      <div class="login-actions-row">
+        <form method="post" action="<?= mte_ttd_e($formAction) ?>">
+          <input type="hidden" name="csrf_token" value="<?= mte_ttd_e($csrfToken) ?>">
+          <input type="hidden" name="aksi" value="resend_otp">
+          <button type="submit" class="login-btn-secondary">Kirim Ulang OTP</button>
+        </form>
+        <form method="post" action="<?= mte_ttd_e($formAction) ?>">
+          <input type="hidden" name="csrf_token" value="<?= mte_ttd_e($csrfToken) ?>">
+          <input type="hidden" name="aksi" value="cancel_otp">
+          <button type="submit" class="login-btn-secondary login-btn-danger">Ganti Akun</button>
+        </form>
+      </div>
+    <?php else: ?>
+      <h2 id="login-title">Masuk ke portal TTD</h2>
+      <?php if ($error !== ''): ?>
+        <div class="login-alert" role="alert"><?= mte_ttd_e($error) ?></div>
+      <?php endif; ?>
+      <?php if ($flash): ?>
+        <div class="login-alert is-ok" role="status"><?= mte_ttd_e($flash[1]) ?></div>
+      <?php endif; ?>
+      <p>Masuk menggunakan email Unsoed yang terdaftar di Portal MTE dan kata sandi, lalu verifikasi OTP email untuk memberi TTD digital.</p>
+      <form method="post" action="<?= mte_ttd_e($formAction) ?>" class="login-form">
+        <input type="hidden" name="csrf_token" value="<?= mte_ttd_e($csrfToken) ?>">
+        <input type="hidden" name="aksi" value="login_password">
+        <input type="hidden" name="lanjut_token" value="<?= mte_ttd_e($lanjutTokenVal) ?>">
+        <label class="login-field">Email Unsoed
+          <input type="email" name="email" autocomplete="username" placeholder="nama@unsoed.ac.id" required autofocus>
+        </label>
+        <label class="login-field">Kata Sandi
+          <input type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <button type="submit" class="login-btn">Lanjut</button>
+      </form>
     <?php endif; ?>
-    <?php if ($flash): ?>
-      <div class="login-alert is-ok" role="status"><?= mte_ttd_e($flash[1]) ?></div>
-    <?php endif; ?>
-
-    <p>Gunakan akun Google email Unsoed yang terdaftar di Portal MTE.</p>
-
-    <form method="post" id="signin" action="<?= mte_ttd_e($formAction) ?>">
-      <input type="hidden" name="csrf_token" value="<?= mte_ttd_e($csrfToken) ?>">
-      <input type="hidden" name="lanjut" value="<?= mte_ttd_e($lanjutParam) ?>">
-      <input type="hidden" name="lanjut_token" value="<?= mte_ttd_e($signToken) ?>">
-      <input type="hidden" name="credential">
-    </form>
-    <div id="g_id_onload" data-client_id="<?= mte_ttd_e($googleClientId) ?>" data-nonce="<?= mte_ttd_e($googleNonce) ?>" data-callback="login" data-auto_prompt="false"></div>
-    <div class="g_id_signin" data-type="standard" data-size="large" data-text="signin_with" data-locale="id"></div>
-    <noscript>Aktifkan JavaScript untuk masuk dengan Google.</noscript>
-    <script>
-      function login(response) {
-        var form = document.getElementById('signin');
-        form.elements.credential.value = response.credential;
-        form.submit();
-      }
-    </script>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
 
     <?php if ($portalAdmin): ?>
-      <p class="login-foot">Sesi Admin Dashboard aktif · <a href="<?= mte_ttd_e($basePortal) ?>/kelola-ttd/">Buka Kelola-TTD Admin →</a></p>
-    <?php elseif ($lanjutParam === 'kelola-ttd'): ?>
-      <p class="login-foot">Pengelola portal utama juga dapat <a href="<?= mte_ttd_e($basePortal) ?>/masuk?lanjut=kelola-ttd">masuk melalui akun Dashboard MTE</a>.</p>
+      <p class="login-foot">Sesi Admin Dashboard aktif · <a href="<?= mte_ttd_e($ttdRootUrl) ?>?from=admin">Buka Kelola-TTD Admin →</a></p>
     <?php endif; ?>
   </div>
 </section>
@@ -292,7 +399,7 @@ endif;
 /* ============================================================================
  * MODE B & C: PUBLIC QR VERIFICATION (/v/<kode>) OR AUTHENTICATED SIGNER PORTAL
  * ============================================================================ */
-$mode = $verifyCode !== '' ? 'verifikasi' : ($signToken !== '' ? 'setuju' : 'portal');
+$mode = $verifyCode !== '' ? 'verifikasi' : ($signToken !== '' ? 'setuju' : (isset($_GET['ubah_sandi']) ? 'ubah_sandi' : 'portal'));
 $verifyDoc = null;
 $signCtx = null;
 $antreanAktif = [];
@@ -344,7 +451,7 @@ if ($fatal === '') {
 
 $pageTitle = $mode === 'verifikasi'
     ? 'Verifikasi Dokumen Digital · MTE UNSOED'
-    : ($mode === 'setuju' ? 'Persetujuan TTD Digital · MTE UNSOED' : 'Beranda Penandatangan · MTE UNSOED');
+    : ($mode === 'setuju' ? 'Persetujuan TTD Digital · MTE UNSOED' : ($mode === 'ubah_sandi' ? 'Ubah Kata Sandi · MTE UNSOED' : 'Beranda Penandatangan · MTE UNSOED'));
 ?>
 <!doctype html>
 <html lang="id">
@@ -370,11 +477,14 @@ $pageTitle = $mode === 'verifikasi'
     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <?php if ($auth): ?>
             <span style="font-size:12px; color:#334f54; font-weight:650; padding-right:4px;"><?= mte_ttd_e($auth['email']) ?></span>
-            <?php if ($auth['is_pengelola'] || $portalAdmin): ?>
-                <a class="admin-button admin-button-primary admin-button-quiet" href="<?= mte_ttd_e($basePortal) ?>/kelola-ttd/"><?php mteIcon($assetPath, 'ttd'); ?> Kelola Master TTD</a>
+            <?php if ($portalAdmin): ?>
+                <a class="admin-button admin-button-primary admin-button-quiet" href="<?= mte_ttd_e($ttdRootUrl) ?>?from=admin"><?php mteIcon($assetPath, 'ttd'); ?> Kelola Master TTD</a>
             <?php endif; ?>
             <?php if ($mode !== 'portal'): ?>
                 <a class="admin-button admin-button-quiet" href="<?= mte_ttd_e($ttdRootUrl) ?>">Antrean Saya</a>
+            <?php endif; ?>
+            <?php if ($mode !== 'ubah_sandi'): ?>
+                <a class="admin-button admin-button-quiet" href="<?= mte_ttd_e($ttdRootUrl) ?>?ubah_sandi=1"><?php mteIcon($assetPath, 'akun'); ?> Ubah Sandi</a>
             <?php endif; ?>
             <form method="post" action="<?= mte_ttd_e($ttdRootUrl) ?>" style="margin:0;">
                 <input type="hidden" name="csrf_token" value="<?= mte_ttd_e($csrfToken) ?>">
@@ -574,13 +684,11 @@ $pageTitle = $mode === 'verifikasi'
                 $pdfInline = $ttdRootUrl . '?' . http_build_query(['dl_token' => $signToken, 'inline' => 1]);
                 $pdfDownload = $ttdRootUrl . '?' . http_build_query(['dl_token' => $signToken]);
 
-                $isStepOwner = (bool) $portalAdmin;
+                $isStepOwner = false;
                 if ($auth) {
                     if (in_array((int) ($step['pejabat_id'] ?? 0), $auth['pejabat_ids'], true)) {
                         $isStepOwner = true;
                     } elseif (!empty($step['pejabat_email']) && strtolower(trim((string) $step['pejabat_email'])) === $auth['email']) {
-                        $isStepOwner = true;
-                    } elseif ($auth['is_pengelola']) {
                         $isStepOwner = true;
                     }
                 }
@@ -707,6 +815,30 @@ $pageTitle = $mode === 'verifikasi'
                 </section>
             <?php endif; ?>
 
+        <?php elseif ($mode === 'ubah_sandi'): ?>
+            <section class="ttd-pub-card" style="max-width:520px; margin:0 auto;">
+                <span class="admin-eyebrow">KEAMANAN AKUN PENANDATANGAN</span>
+                <h2 style="margin-top:4px;">Ubah Kata Sandi</h2>
+                <p class="ttd-pub-sub">Ganti kata sandi akun Anda secara berkala (kata sandi bawaan awal adalah <code>12345678</code>).</p>
+                <form method="post" action="<?= mte_ttd_e($ttdRootUrl) ?>?ubah_sandi=1" class="admin-form" style="max-width:none; padding:0; border:0; box-shadow:none;">
+                    <input type="hidden" name="csrf_token" value="<?= mte_ttd_e($csrfToken) ?>">
+                    <input type="hidden" name="aksi" value="ubah_sandi">
+                    <label>Kata Sandi Saat Ini
+                        <input type="password" name="current_password" autocomplete="current-password" required>
+                    </label>
+                    <label>Kata Sandi Baru (minimal 6 karakter)
+                        <input type="password" name="new_password" autocomplete="new-password" minlength="6" required>
+                    </label>
+                    <label>Konfirmasi Kata Sandi Baru
+                        <input type="password" name="confirm_password" autocomplete="new-password" minlength="6" required>
+                    </label>
+                    <div class="admin-form-actions">
+                        <button type="submit" class="admin-button admin-button-primary"><?php mteIcon($assetPath, 'simpan'); ?> Simpan Kata Sandi</button>
+                        <a class="admin-button" href="<?= mte_ttd_e($ttdRootUrl) ?>">Kembali ke Antrean</a>
+                    </div>
+                </form>
+            </section>
+
         <?php else: ?>
             <section class="ttd-pub-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
@@ -715,8 +847,8 @@ $pageTitle = $mode === 'verifikasi'
                         <h2 style="margin-top:4px;">Selamat datang, <?= mte_ttd_e($auth['nama'] ?? '') ?></h2>
                         <p class="ttd-pub-sub" style="margin-bottom:0;">Masuk melalui email terverifikasi: <strong><?= mte_ttd_e($auth['email'] ?? '') ?></strong></p>
                     </div>
-                    <?php if (!empty($auth['is_pengelola']) || $portalAdmin): ?>
-                        <a class="admin-button admin-button-primary" href="<?= mte_ttd_e($basePortal) ?>/kelola-ttd/"><?php mteIcon($assetPath, 'ttd'); ?> Buka Kelola-TTD (Pengelola Prodi)</a>
+                    <?php if ($portalAdmin): ?>
+                        <a class="admin-button admin-button-primary" href="<?= mte_ttd_e($ttdRootUrl) ?>?from=admin"><?php mteIcon($assetPath, 'ttd'); ?> Buka Kelola-TTD (Admin)</a>
                     <?php endif; ?>
                 </div>
             </section>

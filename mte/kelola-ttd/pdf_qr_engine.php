@@ -1432,9 +1432,10 @@ final class MtePdfStamper
     }
 
     /**
+     * @param array<int, array<string, mixed>>|null $objects
      * @return array{dict: string, stream: string}
      */
-    private static function readDirectObjectAt(string $raw, int $offset): array
+    private static function readDirectObjectAt(string $raw, int $offset, ?array $objects = null): array
     {
         if (!preg_match('/\d+\s+\d+\s+obj\b/A', $raw, $m, 0, $offset)) {
             $sub = substr($raw, $offset, 64);
@@ -1459,7 +1460,15 @@ final class MtePdfStamper
                     $sStart++;
                 }
                 $len = 0;
-                if (preg_match('/\/Length\s+(\d+)(?!\s+\d+\s+R)/', $dict, $lm)) {
+                if (preg_match('/\/Length\s+(\d++)\s+\d++\s+R\b/', $dict, $lmRef)) {
+                    $lenObjId = (int) $lmRef[1];
+                    if ($objects !== null && isset($objects[$lenObjId]) && $objects[$lenObjId]['type'] === 1) {
+                        $lenChunk = substr($raw, (int) $objects[$lenObjId]['offset'], 128);
+                        if (preg_match('/\d+\s+\d+\s+obj\s+(\d++)\s+endobj/', $lenChunk, $valM)) {
+                            $len = (int) $valM[1];
+                        }
+                    }
+                } elseif (preg_match('/\/Length\s+(\d++)\b(?!\s+\d+\s+R)/', $dict, $lm)) {
                     $len = (int) $lm[1];
                 }
                 if ($len > 0) {
@@ -1486,16 +1495,17 @@ final class MtePdfStamper
         }
         $entry = $objects[$objId];
         if ($entry['type'] === 1) {
-            $direct = self::readDirectObjectAt($raw, $entry['offset']);
+            $direct = self::readDirectObjectAt($raw, $entry['offset'], $objects);
             return $direct['dict'];
         }
         // Type 2: compressed inside /ObjStm
         $stmId = (int) $entry['objstm'];
-        if (!isset($objStmCache[$stmId])) {
+        $cacheKey = md5($raw) . ':' . $stmId;
+        if (!isset($objStmCache[$cacheKey])) {
             if (!isset($objects[$stmId]) || $objects[$stmId]['type'] !== 1) {
                 throw new RuntimeException('ObjStm #' . $stmId . ' tidak ditemukan.');
             }
-            $stmObj = self::readDirectObjectAt($raw, $objects[$stmId]['offset']);
+            $stmObj = self::readDirectObjectAt($raw, $objects[$stmId]['offset'], $objects);
             $dec = self::decodeFlateStream($stmObj['dict'], $stmObj['stream']);
             $n = preg_match('/\/N\s+(\d+)/', $stmObj['dict'], $nm) ? (int) $nm[1] : 0;
             $first = preg_match('/\/First\s+(\d+)/', $stmObj['dict'], $fm) ? (int) $fm[1] : 0;
@@ -1508,10 +1518,10 @@ final class MtePdfStamper
                 $parsedMap[$i] = trim(substr($dec, $first + $relOff, $nextRelOff - $relOff));
                 $parsedMap['id_' . $oid] = $parsedMap[$i];
             }
-            $objStmCache[$stmId] = $parsedMap;
+            $objStmCache[$cacheKey] = $parsedMap;
         }
         $idx = (int) $entry['index'];
-        return $objStmCache[$stmId][$idx] ?? ($objStmCache[$stmId]['id_' . $objId] ?? '');
+        return $objStmCache[$cacheKey][$idx] ?? ($objStmCache[$cacheKey]['id_' . $objId] ?? '');
     }
 
     private static function extractFirstDict(string $s, ?int &$endPos = null): string

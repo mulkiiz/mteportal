@@ -7,6 +7,7 @@ if (!defined('MTE_PORTAL_ROUTED')) {
 }
 
 require_once __DIR__ . '/ttd_lib.php';
+$adminUser = mte_portal_require_admin('ttd');
 date_default_timezone_set('Asia/Jakarta');
 header('Content-Type: text/html; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
@@ -21,7 +22,7 @@ function mte_ttd_admin_link(array $params = []): string
             $clean[$k] = $v;
         }
     }
-    return './' . ($clean ? '?' . http_build_query($clean) : '');
+    return mte_portal_url('/ttd/' . ($clean ? '?' . http_build_query($clean) : ''));
 }
 
 function mte_ttd_csrf_field(): string
@@ -142,9 +143,7 @@ if ($fatal === '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if ($baseUrl !== '' && (!preg_match('#^https?://#i', $baseUrl) || filter_var($baseUrl, FILTER_VALIDATE_URL) === false)) {
                 throw new InvalidArgumentException('Base URL Publik harus diawali http:// atau https:// (contoh: https://mte.ft.unsoed.ac.id).');
             }
-            $clientId = mte_ttd_text($_POST['google_client_id'] ?? '', 200, 'Google Client ID');
             mte_ttd_set_setting('base_url_publik', rtrim($baseUrl, '/'));
-            mte_ttd_set_setting('google_client_id', $clientId);
             if (!empty($_POST['regenerate_semua'])) {
                 $selesaiDocs = mte_portal_rows("SELECT id FROM mte_ttd_dokumen WHERE status='selesai' AND sumber_final='otomatis'");
                 foreach ($selesaiDocs as $sd) {
@@ -272,8 +271,8 @@ $tabs = [
     <link rel="stylesheet" href="<?= mte_ttd_e($assetPath) ?>/st-base.css?v=1">
     <link rel="stylesheet" href="<?= mte_ttd_e($assetPath) ?>/portal-admin.css?v=16">
     <link rel="stylesheet" href="<?= mte_ttd_e($assetPath) ?>/portal-brand.css?v=2">
-    <link rel="stylesheet" href="ttd.css?v=2">
-    <script src="ttd.js?v=2" defer></script>
+    <link rel="stylesheet" href="<?= mte_ttd_e(mte_portal_url('/kelola-ttd/ttd.css?v=2')) ?>">
+    <script src="<?= mte_ttd_e(mte_portal_url('/kelola-ttd/ttd.js?v=2')) ?>" defer></script>
 </head>
 <body class="ttd-app admin-page">
 <header class="admin-header no-print">
@@ -281,21 +280,13 @@ $tabs = [
         <?php mteAdminBrand('Kelola tanda tangan digital & verifikasi QR'); ?>
     </a>
     <nav class="admin-header-actions" aria-label="Navigasi Pengelolaan MTE">
-        <a class="admin-button admin-button-quiet" href="<?= mte_ttd_e(mte_portal_url('/ttd/')) ?>" target="_blank" rel="noopener"><?php mteIcon($assetPath, 'external'); ?> Portal Penandatangan</a>
-        <?php if (empty($adminUser['via_ttd_google'])): ?>
-            <a class="admin-button admin-button-quiet ttd-dashboard-link" href="<?= mte_ttd_e(mte_portal_url('/admin/')) ?>"><?php mteIcon($assetPath, 'arrow'); ?> Dashboard MTE</a>
-            <form method="post" action="<?= mte_ttd_e(mte_portal_url('/admin/')) ?>">
-                <?= mte_ttd_csrf_field() ?>
-                <input type="hidden" name="action" value="logout">
-                <button class="admin-button admin-button-quiet" type="submit"><?php mteIcon($assetPath, 'keluar'); ?> Keluar</button>
-            </form>
-        <?php else: ?>
-            <form method="post" action="<?= mte_ttd_e(mte_portal_url('/ttd/')) ?>">
-                <?= mte_ttd_csrf_field() ?>
-                <input type="hidden" name="action" value="keluar">
-                <button class="admin-button admin-button-quiet" type="submit"><?php mteIcon($assetPath, 'keluar'); ?> Keluar (<?= mte_ttd_e((string) $adminUser['username']) ?>)</button>
-            </form>
-        <?php endif; ?>
+        <a class="admin-button admin-button-quiet" href="<?= mte_ttd_e(mte_portal_url('/ttd/?logout=1')) ?>"><?php mteIcon($assetPath, 'external'); ?> Portal Penandatangan</a>
+        <a class="admin-button admin-button-quiet ttd-dashboard-link" href="<?= mte_ttd_e(mte_portal_url('/admin/')) ?>"><?php mteIcon($assetPath, 'arrow'); ?> Dashboard MTE</a>
+        <form method="post" action="<?= mte_ttd_e(mte_portal_url('/admin/')) ?>">
+            <?= mte_ttd_csrf_field() ?>
+            <input type="hidden" name="action" value="logout">
+            <button class="admin-button admin-button-quiet" type="submit"><?php mteIcon($assetPath, 'keluar'); ?> Keluar</button>
+        </form>
     </nav>
 </header>
 
@@ -822,14 +813,14 @@ $tabs = [
                         </div>
 
                         <div style="display:flex; flex-wrap:wrap; gap:8px; padding-top:10px; border-top:1px solid #edf2fc;">
-                            <form method="post">
-                                <?= mte_ttd_csrf_field() ?>
-                                <input type="hidden" name="action" value="regenerate_final">
-                                <input type="hidden" name="id" value="<?= (int) $detailDoc['id'] ?>">
-                                <button type="submit" class="admin-button">
-                                    <?= $hasFinal ? 'Generate Ulang PDF ber-QR' : 'Terbitkan Pratinjau PDF ber-QR' ?>
-                                </button>
-                            </form>
+                            <?php if ($hasFinal || $detailDoc['status'] === 'selesai'): ?>
+                                <form method="post">
+                                    <?= mte_ttd_csrf_field() ?>
+                                    <input type="hidden" name="action" value="regenerate_final">
+                                    <input type="hidden" name="id" value="<?= (int) $detailDoc['id'] ?>">
+                                    <button type="submit" class="admin-button">Generate Ulang PDF ber-QR</button>
+                                </form>
+                            <?php endif; ?>
                             <button type="button" class="admin-button" data-open-dialog="dlg-manual-final">Unggah PDF Final Pengganti</button>
                         </div>
                     </section>
@@ -923,7 +914,7 @@ $tabs = [
                         </label>
                     </div>
                     <div class="admin-form-grid admin-form-grid-3">
-                        <label>Email Google / Unsoed (Login &amp; Notifikasi)
+                        <label>Email Unsoed (Login &amp; Notifikasi OTP)
                             <small>Dikelola langsung melalui database (tidak dapat ditambah/diubah dari portal).</small>
                             <input type="email" value="<?= mte_ttd_e($editPejabat['email'] ?? '') ?>" placeholder="Belum diisi di DB" disabled readonly>
                         </label>
@@ -936,18 +927,20 @@ $tabs = [
                     </div>
                     <div class="admin-form-grid">
                         <label>PIN Persetujuan Opsional (4–8 digit angka)
-                            <small><?= !empty($editPejabat['pin_hash']) ? 'PIN saat ini aktif. Kosongkan bila tidak ingin mengganti PIN.' : 'Opsional: kosongkan bila cukup diverifikasi melalui login Google email Unsoed.' ?></small>
+                            <small><?= !empty($editPejabat['pin_hash']) ? 'PIN saat ini aktif. Kosongkan bila tidak ingin mengganti PIN.' : 'Opsional: kosongkan bila cukup diverifikasi melalui kata sandi + OTP email Unsoed.' ?></small>
                             <input type="password" name="pin_baru" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password" placeholder="Opsional">
                         </label>
                         <div style="padding-top:16px;">
                             <label class="admin-check">
                                 <input type="checkbox" name="aktif" value="1" <?= !empty($editPejabat['aktif']) ? 'checked' : '' ?>>
-                                <span>Aktif (diizinkan masuk ke Portal TTD via Google Login)</span>
+                                <span>Aktif (diizinkan masuk ke Portal TTD via Kata Sandi + OTP Email)</span>
                             </label>
-                            <label class="admin-check">
-                                <input type="checkbox" name="is_pengelola" value="1" <?= !empty($editPejabat['is_pengelola']) ? 'checked' : '' ?>>
-                                <span>Hak Pengelola Prodi (bisa mengelola master dokumen &amp; urutan TTD)</span>
-                            </label>
+                            <?php if (!empty($editPejabat['password_hash'])): ?>
+                                <label class="admin-check">
+                                    <input type="checkbox" name="reset_password" value="1">
+                                    <span>Reset kata sandi login ke bawaan (<code>12345678</code>)</span>
+                                </label>
+                            <?php endif; ?>
                             <?php if (!empty($editPejabat['pin_hash'])): ?>
                                 <label class="admin-check">
                                     <input type="checkbox" name="hapus_pin" value="1">
@@ -985,10 +978,10 @@ $tabs = [
                             </td>
                             <td><?= $pj['nip'] !== '' ? mte_ttd_e($pj['nip']) : '<span style="color:#94a3b8;">—</span>' ?></td>
                             <td>
-                                <small><?= $pj['email'] !== '' ? '✉ <strong>' . mte_ttd_e($pj['email']) . '</strong>' : '<span style="color:#b45309;">Email Google belum diisi</span>' ?></small>
+                                <small><?= $pj['email'] !== '' ? '✉ <strong>' . mte_ttd_e($pj['email']) . '</strong>' : '<span style="color:#b45309;">Email belum diisi</span>' ?></small>
                                 <small>
                                     <?= $pj['no_wa'] !== '' ? 'WA: ' . mte_ttd_e($pj['no_wa']) . ' · ' : '' ?>
-                                    <?= !empty($pj['is_pengelola']) ? '★ Pengelola Prodi' : 'Penandatangan' ?>
+                                    <?= !empty($pj['password_hash']) ? 'Sandi khusus' : 'Sandi bawaan (12345678)' ?>
                                 </small>
                             </td>
                             <td>
@@ -1011,8 +1004,8 @@ $tabs = [
                 <input type="hidden" name="action" value="simpan_pengaturan">
                 <div class="admin-form-heading">
                     <div>
-                        <span class="admin-eyebrow">KONFIGURASI VERIFIKASI QR &amp; GOOGLE LOGIN</span>
-                        <h2>Pengaturan QR Code &amp; Akses Email Google Unsoed</h2>
+                        <span class="admin-eyebrow">KONFIGURASI VERIFIKASI QR</span>
+                        <h2>Pengaturan QR Code &amp; Domain Publik</h2>
                     </div>
                 </div>
                 <label>Base URL Publik Portal MTE (Opsional)
@@ -1022,14 +1015,6 @@ $tabs = [
                 <p style="margin:2px 0 12px; font-size:12px; color:#3d555d;">
                     Contoh format tautan QR saat ini: <code><?= mte_ttd_e(mte_ttd_verify_url('MTE26CONTOH')) ?></code>
                 </p>
-                <label>Email Pengelola Tambahan (Hanya via DB)
-                    <small>Penambahan email di portal dinonaktifkan. Nilai di bawah hanya tampilan baca-saja dari database.</small>
-                    <textarea rows="2" disabled readonly placeholder="Tidak ada (dikelola langsung melalui database)"><?= mte_ttd_e(mte_ttd_get_setting('pengelola_emails', '')) ?></textarea>
-                </label>
-                <label>Google OAuth Client ID (Opsional)
-                    <small>Kosongkan untuk memakai Client ID resmi Portal MTE (sama seperti <code>/tesis/</code>: <code>861149601426-c4f3ohosevp7pk7248in0jsqs9prn4e5.apps.googleusercontent.com</code>).</small>
-                    <input type="text" name="google_client_id" maxlength="200" placeholder="861149601426-c4f3ohosevp7pk7248in0jsqs9prn4e5.apps.googleusercontent.com" value="<?= mte_ttd_e(mte_ttd_get_setting('google_client_id', '')) ?>">
-                </label>
                 <label class="admin-check">
                     <input type="checkbox" name="regenerate_semua" value="1" checked>
                     <span>Perbarui otomatis seluruh berkas PDF Final berstatus Selesai agar memakai Base URL di atas</span>

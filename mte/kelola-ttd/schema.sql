@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS mte_ttd_pejabat (
     unit VARCHAR(160) NOT NULL DEFAULT 'Prodi S2 Teknik Elektro',
     email VARCHAR(160) NOT NULL DEFAULT '',
     no_wa VARCHAR(40) NOT NULL DEFAULT '',
+    password_hash VARCHAR(255) NULL DEFAULT NULL,
     pin_hash VARCHAR(255) NULL,
     is_pengelola TINYINT(1) NOT NULL DEFAULT 0,
     urutan_tampil INT UNSIGNED NOT NULL DEFAULT 100,

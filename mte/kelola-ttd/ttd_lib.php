@@ -268,6 +268,12 @@ function mte_ttd_bootstrap(): void
         $db->query("UPDATE mte_ttd_pejabat SET is_pengelola=1 WHERE nip='198612082015041001'");
     }
 
+    // Auto-migrate password_hash column on mte_ttd_pejabat for password + OTP login
+    $pwColCheck = mte_portal_one("SHOW COLUMNS FROM mte_ttd_pejabat LIKE 'password_hash'");
+    if (!$pwColCheck) {
+        $db->query("ALTER TABLE mte_ttd_pejabat ADD COLUMN password_hash VARCHAR(255) NULL DEFAULT NULL AFTER no_wa");
+    }
+
     // Seed initial officials / MTE lecturers if table is empty
     $countRow = mte_portal_one('SELECT COUNT(*) AS jml FROM mte_ttd_pejabat');
     if ((int) ($countRow['jml'] ?? 0) === 0) {
@@ -356,7 +362,7 @@ function mte_ttd_save_pejabat(array $input): int
         throw new InvalidArgumentException('PIN penandatangan harus berupa 4 sampai 8 digit angka.');
     }
 
-    $existing = mte_portal_one('SELECT id, pin_hash FROM mte_ttd_pejabat WHERE id=?', 'i', [$id]);
+    $existing = mte_portal_one('SELECT id, pin_hash, password_hash FROM mte_ttd_pejabat WHERE id=?', 'i', [$id]);
     if (!$existing) {
         throw new InvalidArgumentException('Data penandatangan tidak ditemukan.');
     }
@@ -366,10 +372,11 @@ function mte_ttd_save_pejabat(array $input): int
     } elseif ($newPin !== '') {
         $pinHash = password_hash($newPin, PASSWORD_DEFAULT);
     }
+    $pwHash = !empty($input['reset_password']) ? null : $existing['password_hash'];
     mte_portal_exec(
-        'UPDATE mte_ttd_pejabat SET nama=?, nip=?, jabatan_default=?, unit=?, no_wa=?, pin_hash=?, is_pengelola=?, urutan_tampil=?, aktif=? WHERE id=?',
-        'ssssssiiii',
-        [$nama, $nip, $jabatan, $unit, $noWa, $pinHash, $isPengelola, $urut, $aktif, $id]
+        'UPDATE mte_ttd_pejabat SET nama=?, nip=?, jabatan_default=?, unit=?, no_wa=?, password_hash=?, pin_hash=?, is_pengelola=?, urutan_tampil=?, aktif=? WHERE id=?',
+        'sssssssiiii',
+        [$nama, $nip, $jabatan, $unit, $noWa, $pwHash, $pinHash, $isPengelola, $urut, $aktif, $id]
     );
     return $id;
 }
@@ -1109,119 +1116,16 @@ function mte_ttd_format_bytes(int $bytes): string
 }
 
 /* ============================================================================
- * GOOGLE IDENTITY SERVICES (GMAIL / EMAIL UNSOED) & EMAIL NOTIFICATION
+ * PASSWORD + OTP EMAIL AUTHENTICATION & EMAIL NOTIFICATION
  * ============================================================================ */
 
-function mte_ttd_google_client_id(): string
-{
-    $custom = trim(mte_ttd_get_setting('google_client_id', ''));
-    if ($custom !== '') {
-        return $custom;
-    }
-    // Default Client ID resmi Portal MTE (sama dengan https://mte.ft.unsoed.ac.id/tesis/)
-    return '861149601426-c4f3ohosevp7pk7248in0jsqs9prn4e5.apps.googleusercontent.com';
-}
+define('MTE_TTD_DEFAULT_PASSWORD', '12345678');
 
 /**
- * Parse extra pengelola admin emails from pengaturan.
+ * Authorize an active signer email strictly against mte_ttd_pejabat.
+ * Rejects immediately if email is not registered; email login never grants admin proposal access.
  *
- * @return string[]
- */
-function mte_ttd_extra_pengelola_emails(): array
-{
-    $raw = mte_ttd_get_setting('pengelola_emails', '');
-    if ($raw === '') {
-        return [];
-    }
-    $parts = preg_split('/[\s,;]+/', strtolower($raw)) ?: [];
-    $emails = [];
-    foreach ($parts as $p) {
-        $p = trim($p);
-        if ($p !== '' && filter_var($p, FILTER_VALIDATE_EMAIL) !== false) {
-            $emails[$p] = $p;
-        }
-    }
-    return array_values($emails);
-}
-
-/**
- * Verify Google Identity Services ID Token (`credential`) via Google OAuth2 tokeninfo over TLS.
- *
- * @return array{email: string, name: string}
- */
-function mte_ttd_verify_google_credential(string $credential, string $expectedNonce = ''): array
-{
-    $credential = trim($credential);
-    if ($credential === '' || substr_count($credential, '.') !== 2) {
-        throw new InvalidArgumentException('Kredensial Google tidak valid.');
-    }
-    if (!function_exists('curl_init')) {
-        throw new RuntimeException('Ekstensi cURL PHP belum aktif untuk memverifikasi login Google.');
-    }
-
-    $caFile = dirname(__DIR__) . '/kelola-komisi/includes/cacert.pem';
-    $url = 'https://oauth2.googleapis.com/tokeninfo?id_token=' . rawurlencode($credential);
-    $ch = curl_init($url);
-    $opts = [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 12,
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_SSL_VERIFYHOST => 2,
-    ];
-    if (is_file($caFile)) {
-        $opts[CURLOPT_CAINFO] = $caFile;
-    }
-    curl_setopt_array($ch, $opts);
-    $resp = curl_exec($ch);
-    $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlErr = curl_error($ch);
-    curl_close($ch);
-
-    if ($resp === false || $httpCode !== 200) {
-        error_log('[MTE TTD OAuth] tokeninfo HTTP ' . $httpCode . ' err=' . $curlErr);
-        throw new RuntimeException('Verifikasi token Google gagal atau telah kedaluwarsa. Silakan ulangi masuk dengan Google.');
-    }
-
-    $payload = json_decode((string) $resp, true);
-    if (!is_array($payload)) {
-        throw new RuntimeException('Respons verifikasi Google tidak dikenali.');
-    }
-
-    $clientId = mte_ttd_google_client_id();
-    if (($payload['aud'] ?? '') !== $clientId) {
-        throw new InvalidArgumentException('Token Google bukan untuk aplikasi Portal MTE ini.');
-    }
-    $iss = (string) ($payload['iss'] ?? '');
-    if (!in_array($iss, ['accounts.google.com', 'https://accounts.google.com'], true)) {
-        throw new InvalidArgumentException('Penerbit token Google tidak valid.');
-    }
-    if ((int) ($payload['exp'] ?? 0) <= time()) {
-        throw new InvalidArgumentException('Sesi login Google telah kedaluwarsa. Silakan klik Masuk lagi.');
-    }
-    $verified = $payload['email_verified'] ?? false;
-    if ($verified !== true && $verified !== 'true') {
-        throw new InvalidArgumentException('Alamat email Google belum terverifikasi.');
-    }
-    if ($expectedNonce !== '' && isset($payload['nonce']) && !hash_equals($expectedNonce, (string) $payload['nonce'])) {
-        throw new InvalidArgumentException('Sesi keamanan login berubah. Muat ulang halaman lalu coba lagi.');
-    }
-
-    $email = strtolower(trim((string) ($payload['email'] ?? '')));
-    if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-        throw new InvalidArgumentException('Alamat email Google tidak ditemukan.');
-    }
-
-    return [
-        'email' => $email,
-        'name' => trim((string) ($payload['name'] ?? $email)),
-    ];
-}
-
-/**
- * Authorize a verified email strictly against Portal MTE TTD records.
- * Rejects immediately if email is not registered in active mte_ttd_pejabat or pengelola_emails!
- *
- * @return array{email: string, nama: string, pejabat_rows: array<int, array<string, mixed>>, pejabat_ids: int[], is_pengelola: bool}
+ * @return array{email: string, nama: string, pejabat_rows: array<int, array<string, mixed>>, pejabat_ids: int[], password_hash: string}
  */
 function mte_ttd_authorize_email(string $email): array
 {
@@ -1235,28 +1139,24 @@ function mte_ttd_authorize_email(string $email): array
         's',
         [$email]
     );
-    $extraPengelola = in_array($email, mte_ttd_extra_pengelola_emails(), true);
 
-    if (!$pejabatRows && !$extraPengelola) {
+    if (!$pejabatRows) {
         throw new InvalidArgumentException(
             'Akses ditolak: email ' . $email . ' tidak terdaftar di Portal TTD Digital MTE. Hubungi pengelola Prodi S2 Teknik Elektro.'
         );
     }
 
     $ids = [];
-    $isPengelola = $extraPengelola;
     $nama = $email;
+    $passwordHash = '';
     foreach ($pejabatRows as $idx => $row) {
         $ids[] = (int) $row['id'];
         if ($idx === 0) {
             $nama = (string) $row['nama'];
         }
-        if ((int) ($row['is_pengelola'] ?? 0) === 1) {
-            $isPengelola = true;
+        if ($passwordHash === '' && !empty($row['password_hash'])) {
+            $passwordHash = (string) $row['password_hash'];
         }
-    }
-    if (!$pejabatRows && $extraPengelola) {
-        $nama = 'Pengelola TTD (' . $email . ')';
     }
 
     return [
@@ -1264,12 +1164,56 @@ function mte_ttd_authorize_email(string $email): array
         'nama' => $nama,
         'pejabat_rows' => $pejabatRows,
         'pejabat_ids' => $ids,
-        'is_pengelola' => $isPengelola,
+        'password_hash' => $passwordHash,
     ];
 }
 
 /**
- * Return current Google/Email authenticated TTD user, re-validated against DB on every request.
+ * Verify email existence + login password BEFORE issuing OTP (mirrors /komisi login flow).
+ *
+ * @return array{email: string, nama: string, pejabat_rows: array<int, array<string, mixed>>, pejabat_ids: int[], password_hash: string}
+ */
+function mte_ttd_verify_login_password(string $email, string $password): array
+{
+    $authorized = mte_ttd_authorize_email($email);
+    $pwHash = $authorized['password_hash'];
+    $ok = $pwHash !== ''
+        ? password_verify($password, $pwHash)
+        : hash_equals(MTE_TTD_DEFAULT_PASSWORD, $password);
+
+    if (!$ok) {
+        throw new InvalidArgumentException('Email atau kata sandi salah.');
+    }
+    return $authorized;
+}
+
+/**
+ * Update signer password (requires current password verification).
+ */
+function mte_ttd_change_signer_password(string $email, string $currentPassword, string $newPassword): void
+{
+    $authorized = mte_ttd_authorize_email($email);
+    $pwHash = $authorized['password_hash'];
+    $currentOk = $pwHash !== ''
+        ? password_verify($currentPassword, $pwHash)
+        : hash_equals(MTE_TTD_DEFAULT_PASSWORD, $currentPassword);
+
+    if (!$currentOk) {
+        throw new InvalidArgumentException('Kata sandi saat ini tidak sesuai.');
+    }
+    if (strlen($newPassword) < 6 || strlen($newPassword) > 200) {
+        throw new InvalidArgumentException('Kata sandi baru minimal 6 karakter.');
+    }
+    $newHash = password_hash($newPassword, PASSWORD_BCRYPT);
+    mte_portal_exec(
+        "UPDATE mte_ttd_pejabat SET password_hash=? WHERE LOWER(TRIM(email))=?",
+        'ss',
+        [$newHash, $authorized['email']]
+    );
+}
+
+/**
+ * Return current authenticated TTD signer, re-validated against DB on every request.
  */
 function mte_ttd_current_auth(): ?array
 {
@@ -1287,29 +1231,23 @@ function mte_ttd_current_auth(): ?array
 }
 
 /**
- * Guard for /kelola-ttd/: allows either MTE Portal Admin session OR Google-authenticated Pengelola TTD.
+ * Send 6-digit OTP email for TTD signer login.
+ *
+ * @return array{0: bool, 1: string}
  */
-function mte_ttd_require_admin_or_google(): array
+function mte_ttd_send_login_otp(string $toEmail, string $toName, string $otp): array
 {
-    $portalAdmin = mte_portal_current_user();
-    if ($portalAdmin) {
-        return $portalAdmin;
-    }
-
-    mte_ttd_bootstrap();
-    $googleAuth = mte_ttd_current_auth();
-    if ($googleAuth && $googleAuth['is_pengelola']) {
-        return [
-            'id' => $googleAuth['pejabat_ids'][0] ?? 1,
-            'username' => $googleAuth['email'],
-            'display_name' => $googleAuth['nama'],
-            'password_changed_at' => date('Y-m-d H:i:s'),
-            'via_ttd_google' => true,
-        ];
-    }
-
-    header('Location: ' . mte_portal_url('/ttd/?lanjut=kelola-ttd'));
-    exit;
+    $safeNama = mte_ttd_e($toName);
+    $safeOtp = mte_ttd_e($otp);
+    $subject = 'Kode OTP Masuk - Portal TTD Digital MTE Unsoed';
+    $html = "<div style=\"font-family:'Plus Jakarta Sans',Inter,'Segoe UI',Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #d8e3ec;border-radius:12px;background:#ffffff;\">"
+        . "<h3 style=\"margin:0 0 12px;color:#123e49;\">Verifikasi Masuk Portal TTD Digital MTE</h3>"
+        . "<p style=\"margin:0 0 12px;color:#334f54;font-size:14px;\">Halo <strong>{$safeNama}</strong>,</p>"
+        . "<p style=\"margin:0 0 16px;color:#334f54;font-size:14px;\">Kata sandi Anda telah terverifikasi. Gunakan kode OTP berikut untuk menyelesaikan login dan memberikan TTD digital (berlaku 10 menit):</p>"
+        . "<div style=\"padding:14px 18px;background:#eaf4f4;border:1px solid #b8d8d6;border-radius:8px;text-align:center;font-size:26px;font-weight:800;letter-spacing:6px;color:#123e49;\">{$safeOtp}</div>"
+        . "<p style=\"margin:16px 0 0;color:#718186;font-size:12px;\">Jika Anda tidak merasa mencoba masuk, segera ubah kata sandi akun Anda.</p>"
+        . "</div>";
+    return mte_ttd_send_email($toEmail, $toName, $subject, $html);
 }
 
 /**
@@ -1406,7 +1344,7 @@ function mte_ttd_notify_active_step(int $dokumenId, bool $throwOnEmptyOrFail = f
         . "<div style=\"margin:22px 0;text-align:center;\">"
         . "<a href=\"{$safeSignUrl}\" style=\"display:inline-block;background:#123e49;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 24px;border-radius:8px;\">Buka Dokumen &amp; Berikan {$safeJenis}</a>"
         . "</div>"
-        . "<p style=\"margin:0 0 8px;font-size:12px;color:#526973;\">Masuk menggunakan akun Google email Unsoed Anda yang terdaftar (<code>" . mte_ttd_e($toEmail) . "</code>) melalui tombol di atas atau langsung di <a href=\"{$safePortalUrl}\" style=\"color:#123e49;\">{$safePortalUrl}</a>.</p>"
+        . "<p style=\"margin:0 0 8px;font-size:12px;color:#526973;\">Masuk menggunakan email Unsoed Anda yang terdaftar (<code>" . mte_ttd_e($toEmail) . "</code>) beserta kata sandi dan kode OTP melalui tombol di atas atau langsung di <a href=\"{$safePortalUrl}\" style=\"color:#123e49;\">{$safePortalUrl}</a>.</p>"
         . "</div>"
         . "</div>";
 

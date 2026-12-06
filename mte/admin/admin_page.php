@@ -202,7 +202,7 @@ $checkedActive = array_key_exists('is_active', $formData)
         </a>
         <div class="admin-header-actions">
             <a class="admin-button admin-button-quiet" href="<?= mte_portal_escape($basePathAdmin) ?>/kelola-st/"><?php mteIcon($assetPath, 'surat-tugas'); ?> Kelola ST</a>
-            <a class="admin-button admin-button-quiet" href="<?= mte_portal_escape($basePathAdmin) ?>/kelola-ttd/"><?php mteIcon($assetPath, 'ttd'); ?> Kelola TTD</a>
+            <a class="admin-button admin-button-quiet" href="<?= mte_portal_escape($basePathAdmin) ?>/ttd?from=admin"><?php mteIcon($assetPath, 'ttd'); ?> Kelola TTD</a>
             <a class="admin-button admin-button-quiet" href="<?= mte_portal_escape($basePathAdmin) ?>/komisi?from=admin"><?php mteIcon($assetPath, 'dosen'); ?> Komisi Tesis</a>
             <a class="admin-button admin-button-quiet" href="<?= mte_portal_escape($basePathAdmin) ?>/simulasi-akreditasi/"><?php mteIcon($assetPath, 'simulasi'); ?> Simulasi Akreditasi</a>
             <a class="admin-button admin-button-quiet" href="<?= mte_portal_escape($basePathAdmin) ?>/hitung-cpl/"><?php mteIcon($assetPath, 'cpl'); ?> Hitung-CPL</a>

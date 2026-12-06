@@ -11,9 +11,14 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
 
 mte_portal_session_start();
 $nextTool = $_GET['lanjut'] ?? '';
-$nextTool = is_string($nextTool) && isset($adminTools[$nextTool]) ? $nextTool : '';
-$destination = mte_portal_url($nextTool !== '' ? '/' . $nextTool . '/' : '/admin/');
-$loginAction = mte_portal_url('/masuk' . ($nextTool !== '' ? '?lanjut=' . $nextTool : ''));
+if ($nextTool === 'ttd') {
+    $destination = mte_portal_url('/ttd?from=admin');
+    $loginAction = mte_portal_url('/masuk?lanjut=ttd');
+} else {
+    $nextTool = is_string($nextTool) && isset($adminTools[$nextTool]) ? $nextTool : '';
+    $destination = mte_portal_url($nextTool !== '' ? '/' . $nextTool . '/' : '/admin/');
+    $loginAction = mte_portal_url('/masuk' . ($nextTool !== '' ? '?lanjut=' . $nextTool : ''));
+}
 if (mte_portal_current_user()) {
     header('Location: ' . $destination);
     exit;

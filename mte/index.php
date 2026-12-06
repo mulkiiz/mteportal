@@ -14,7 +14,17 @@ $portalPath = $basePath . '/';
 $assetPath = $basePath . '/simulasi_assets';
 $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $routePath = is_string($requestPath) ? rtrim($requestPath, '/') : '';
-$adminTools = ['kelola-st' => 'kelola_st.php', 'kelola-ttd' => 'kelola_ttd.php', 'kelola-komisi' => 'kelola_komisi.php', 'simulasi-akreditasi' => 'simulasi.php', 'hitung-cpl' => 'hitung_cpl.php'];
+$adminTools = ['kelola-st' => 'kelola_st.php', 'kelola-komisi' => 'kelola_komisi.php', 'simulasi-akreditasi' => 'simulasi.php', 'hitung-cpl' => 'hitung_cpl.php'];
+if ($routePath === $basePath . '/kelola-ttd' || $routePath === $basePath . '/kelola_ttd.php') {
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    header('Location: ' . $basePath . '/ttd/' . ($query !== '' ? '?' . $query : ''), true, 302);
+    exit;
+}
+if ($requestPath === $basePath . '/ttd') {
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    header('Location: ' . $basePath . '/ttd/' . ($query !== '' ? '?' . $query : ''), true, 307);
+    exit;
+}
 if ($routePath === $basePath . '/masuk') {
     header('X-Robots-Tag: noindex, nofollow');
     define('MTE_PORTAL_ROUTED', true);
@@ -40,12 +50,7 @@ foreach ($adminTools as $tool => $legacyFile) {
         header('X-Robots-Tag: noindex, nofollow');
         define('MTE_PORTAL_ROUTED', true);
         require_once __DIR__ . '/includes/portal_lib.php';
-        if ($tool === 'kelola-ttd') {
-            require_once __DIR__ . '/kelola-ttd/ttd_lib.php';
-            $adminUser = mte_ttd_require_admin_or_google();
-        } else {
-            $adminUser = mte_portal_require_admin($tool);
-        }
+        $adminUser = mte_portal_require_admin($tool);
         require __DIR__ . '/' . $tool . '/index.php';
         exit;
     }
