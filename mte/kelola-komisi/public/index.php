@@ -1,13 +1,60 @@
 <?php
+$mteAdminUserId = 0;
+if (!empty($_COOKIE['MTEPORTALSESSID']) && preg_match('/^[A-Za-z0-9,-]{16,128}$/', $_COOKIE['MTEPORTALSESSID'])) {
+    session_name('MTEPORTALSESSID');
+    session_id($_COOKIE['MTEPORTALSESSID']);
+    @session_start(['read_and_close' => true, 'use_cookies' => 0]);
+    $mteAdminUserId = (int)($_SESSION['mte_portal_user_id'] ?? 0);
+    $_SESSION = [];
+}
+ini_set('session.use_cookies', '1');
+
+session_name('PHPSESSID');
+if (!empty($_COOKIE['PHPSESSID']) && preg_match('/^[A-Za-z0-9,-]{16,128}$/', $_COOKIE['PHPSESSID'])) {
+    session_id($_COOKIE['PHPSESSID']);
+} else {
+    session_id(session_create_id());
+}
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/mailer.php';
 
 if (isset($_GET['logout'])) {
-    session_destroy();
+    unset($_SESSION['user'], $_SESSION['pending_otp']);
+    $_SESSION['komisi_logged_out'] = true;
     header('Location: ' . base_url(''));
     exit;
+}
+
+$fromAdmin = (($_GET['from'] ?? '') === 'admin');
+if ($fromAdmin) {
+    unset($_SESSION['komisi_logged_out']);
+}
+
+if ($mteAdminUserId > 0 && (empty($_SESSION['komisi_logged_out']) || $fromAdmin)) {
+    $chkAdmin = getDB()->prepare('SELECT id FROM mte_portal_users WHERE id = ? AND active = 1 LIMIT 1');
+    $chkAdmin->execute([$mteAdminUserId]);
+    if ($chkAdmin->fetchColumn()) {
+        $cur = current_user();
+        if (!$cur || ($cur['role'] ?? '') !== 'bapendik') {
+            $bpdStmt = getDB()->query("SELECT id, nama, email, role, nim, no_hp FROM mte_tesis_users WHERE role = 'bapendik' ORDER BY id ASC LIMIT 1");
+            if ($bpdUser = $bpdStmt->fetch()) {
+                $_SESSION['user'] = $bpdUser;
+            }
+        }
+        if ($fromAdmin) {
+            header('Location: ' . base_url('bapendik/dashboard'));
+            exit;
+        }
+    }
 }
 
 if ($user = current_user()) {

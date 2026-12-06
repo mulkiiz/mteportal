@@ -153,12 +153,12 @@ INSERT INTO mte_cpl_bobot_cpmk (versi_id, no_cpmk, kode_cpl, pertemuan) VALUES
   (@v,2,'CP-08',4.0),
   (@v,3,'CP-08',4.0),
   (@v,4,'CP-08',4.0);
-INSERT INTO mte_cpl_bobot_versi (kode_mk, berlaku_mulai, total_pertemuan, pencocokan, dasar_dokumen, alasan_revisi, dicatat_oleh) VALUES ('MTE25211','202520262',16,'nomor','Kurikulum 2025 (Dokumen Kurikulum MTE, Tabel 5.1)','Versi awal kurikulum','seed') ON DUPLICATE KEY UPDATE pencocokan=VALUES(pencocokan), dasar_dokumen=VALUES(dasar_dokumen), alasan_revisi=VALUES(alasan_revisi);
+INSERT INTO mte_cpl_bobot_versi (kode_mk, berlaku_mulai, total_pertemuan, pencocokan, dasar_dokumen, alasan_revisi, dicatat_oleh) VALUES ('MTE25211','202520262',16,'nomor','Kurikulum 2025 (Dokumen Kurikulum MTE, Tabel 5.1)','Versi awal kurikulum; porsi CPMK-1 : CPMK-2 = 12 : 4 pertemuan (75% : 25%), keputusan prodi 4 Desember 2026','seed') ON DUPLICATE KEY UPDATE pencocokan=VALUES(pencocokan), dasar_dokumen=VALUES(dasar_dokumen), alasan_revisi=VALUES(alasan_revisi);
 SET @v = (SELECT id FROM mte_cpl_bobot_versi WHERE kode_mk='MTE25211' AND berlaku_mulai='202520262');
 DELETE FROM mte_cpl_bobot_cpmk WHERE versi_id=@v;
 INSERT INTO mte_cpl_bobot_cpmk (versi_id, no_cpmk, kode_cpl, pertemuan) VALUES
-  (@v,1,'CP-04',8.0),
-  (@v,2,'CP-06',8.0);
+  (@v,1,'CP-04',12.0),
+  (@v,2,'CP-06',4.0);
 INSERT INTO mte_cpl_bobot_versi (kode_mk, berlaku_mulai, total_pertemuan, pencocokan, dasar_dokumen, alasan_revisi, dicatat_oleh) VALUES ('MTE25212','202520262',16,'nomor','Kurikulum 2025 (Dokumen Kurikulum MTE, Tabel 5.1)','Versi awal kurikulum','seed') ON DUPLICATE KEY UPDATE pencocokan=VALUES(pencocokan), dasar_dokumen=VALUES(dasar_dokumen), alasan_revisi=VALUES(alasan_revisi);
 SET @v = (SELECT id FROM mte_cpl_bobot_versi WHERE kode_mk='MTE25212' AND berlaku_mulai='202520262');
 DELETE FROM mte_cpl_bobot_cpmk WHERE versi_id=@v;
@@ -167,12 +167,12 @@ INSERT INTO mte_cpl_bobot_cpmk (versi_id, no_cpmk, kode_cpl, pertemuan) VALUES
   (@v,2,'CP-08',3.0),
   (@v,3,'CP-04',7.0),
   (@v,4,'CP-05',3.0);
-INSERT INTO mte_cpl_bobot_versi (kode_mk, berlaku_mulai, total_pertemuan, pencocokan, dasar_dokumen, alasan_revisi, dicatat_oleh) VALUES ('MTE25221','202520262',16,'nomor','Kurikulum 2025 (Dokumen Kurikulum MTE, Tabel 5.1)','Versi awal kurikulum','seed') ON DUPLICATE KEY UPDATE pencocokan=VALUES(pencocokan), dasar_dokumen=VALUES(dasar_dokumen), alasan_revisi=VALUES(alasan_revisi);
+INSERT INTO mte_cpl_bobot_versi (kode_mk, berlaku_mulai, total_pertemuan, pencocokan, dasar_dokumen, alasan_revisi, dicatat_oleh) VALUES ('MTE25221','202520262',16,'nomor','Kurikulum 2025 (Dokumen Kurikulum MTE, Tabel 5.1)','Versi awal kurikulum; porsi CPMK-1 : CPMK-2 = 12 : 4 pertemuan (75% : 25%), keputusan prodi 4 Desember 2026','seed') ON DUPLICATE KEY UPDATE pencocokan=VALUES(pencocokan), dasar_dokumen=VALUES(dasar_dokumen), alasan_revisi=VALUES(alasan_revisi);
 SET @v = (SELECT id FROM mte_cpl_bobot_versi WHERE kode_mk='MTE25221' AND berlaku_mulai='202520262');
 DELETE FROM mte_cpl_bobot_cpmk WHERE versi_id=@v;
 INSERT INTO mte_cpl_bobot_cpmk (versi_id, no_cpmk, kode_cpl, pertemuan) VALUES
-  (@v,1,'CP-04',8.0),
-  (@v,2,'CP-06',8.0);
+  (@v,1,'CP-04',12.0),
+  (@v,2,'CP-06',4.0);
 INSERT INTO mte_cpl_bobot_versi (kode_mk, berlaku_mulai, total_pertemuan, pencocokan, dasar_dokumen, alasan_revisi, dicatat_oleh) VALUES ('MTE25222','202520262',16,'nomor','Kurikulum 2025 (Dokumen Kurikulum MTE, Tabel 5.1)','Versi awal kurikulum','seed') ON DUPLICATE KEY UPDATE pencocokan=VALUES(pencocokan), dasar_dokumen=VALUES(dasar_dokumen), alasan_revisi=VALUES(alasan_revisi);
 SET @v = (SELECT id FROM mte_cpl_bobot_versi WHERE kode_mk='MTE25222' AND berlaku_mulai='202520262');
 DELETE FROM mte_cpl_bobot_cpmk WHERE versi_id=@v;

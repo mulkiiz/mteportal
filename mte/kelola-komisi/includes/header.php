@@ -261,10 +261,14 @@ if (!$mtePortalUrl) {
         <a href="<?= base_url('mahasiswa/ubah_sandi') ?>" class="mte-btn-quiet">
           <i class="bi bi-key"></i> Ubah Sandi
         </a>
+        <a href="<?= base_url('?logout=1') ?>" class="mte-btn-quiet">
+          <i class="bi bi-box-arrow-right"></i> Keluar
+        </a>
+      <?php else: ?>
+        <a href="<?= e($mtePortalUrl) ?>admin/" class="mte-btn-quiet">
+          <i class="bi bi-arrow-left"></i> Dashboard MTE
+        </a>
       <?php endif; ?>
-      <a href="<?= base_url('?logout=1') ?>" class="mte-btn-quiet">
-        <i class="bi bi-box-arrow-right"></i> Keluar
-      </a>
     <?php else: ?>
       <a href="<?= e($mtePortalUrl) ?>" class="mte-btn-quiet">
         <i class="bi bi-arrow-left"></i> Kembali ke Portal MTE

@@ -101,6 +101,10 @@ if ($ready) {
         if (mte_cpl_migrasi()) {
             $flash = $flash ?: ['success', 'Struktur tabel Hitung-CPL diperbarui otomatis ke versi ' . MTE_CPL_VERSI_SKEMA . '.'];
         }
+        $patch = mte_cpl_patch_data();
+        if ($patch) {
+            $flash = $flash ?: ['success', 'Master bobot diperbarui: ' . implode('; ', $patch) . '.'];
+        }
     } catch (Throwable $e) {
         error_log('[MTE CPL] ' . $e->getMessage());
         $error = 'Pembaruan struktur tabel otomatis gagal: ' . $e->getMessage();

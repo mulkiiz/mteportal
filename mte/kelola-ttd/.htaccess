@@ -1,0 +1,5 @@
+Options -Indexes
+
+<FilesMatch "^(ttd_lib\.php|pdf_qr_engine\.php|schema\.sql)$">
+    Require all denied
+</FilesMatch>

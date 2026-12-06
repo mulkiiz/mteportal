@@ -1449,3 +1449,58 @@ function mte_cpl_kosongkan_mahasiswa(): array
     }
     return $sebelum;
 }
+
+/* ------------------------------------------------- patch data (DML saja, tanpa hak DDL) */
+
+/**
+ * Koreksi data master yang diputuskan prodi setelah modul terpasang. Setiap patch berjalan sekali,
+ * ditandai kunci 'patch:<nama>' di mte_cpl_pengaturan. Mengembalikan pesan untuk ditampilkan.
+ */
+function mte_cpl_patch_data(): array
+{
+    $patches = [
+        // Rapat prodi 4 Des 2026: Seminar Proposal & Seminar Hasil CPMK-1 (CP-04) 75%, CPMK-2 (CP-06) 25%.
+        'sempro_semhas_75_25' => function (): string {
+            $pesan = [];
+            foreach (['MTE25211' => 'Seminar Proposal', 'MTE25221' => 'Seminar Hasil'] as $mk => $nama) {
+                $n = (int) mte_portal_one('SELECT COUNT(*) n FROM mte_cpl_nilai_komponen WHERE kode_mk=?', 's', [$mk])['n'];
+                if ($n > 0) {
+                    $pesan[] = $nama . ' sudah memiliki nilai, porsi tidak diubah otomatis (ubah lewat Sinkron langkah 2)';
+                    continue;
+                }
+                foreach (mte_portal_rows('SELECT id FROM mte_cpl_bobot_versi WHERE kode_mk=?', 's', [$mk]) as $v) {
+                    $rows = mte_portal_rows('SELECT no_cpmk, kode_cpl, pertemuan FROM mte_cpl_bobot_cpmk WHERE versi_id=? ORDER BY no_cpmk', 'i', [(int) $v['id']]);
+                    $pola = implode('|', array_map(function ($r) { return $r['no_cpmk'] . ':' . $r['kode_cpl'] . ':' . (float) $r['pertemuan']; }, $rows));
+                    if ($pola !== '1:CP-04:8|2:CP-06:8') {
+                        continue;
+                    }
+                    mte_portal_exec('UPDATE mte_cpl_bobot_cpmk SET pertemuan=CASE no_cpmk WHEN 1 THEN 12 ELSE 4 END WHERE versi_id=?', 'i', [(int) $v['id']]);
+                    mte_portal_exec("UPDATE mte_cpl_bobot_versi SET alasan_revisi=LEFT(CONCAT(alasan_revisi, '; porsi CPMK-1 : CPMK-2 = 12 : 4 pertemuan (75% : 25%), keputusan prodi 4 Desember 2026'), 500) WHERE id=?", 'i', [(int) $v['id']]);
+                    $pesan[] = $nama . ' 75% : 25%';
+                }
+            }
+            return implode('; ', $pesan);
+        },
+    ];
+    $hasil = [];
+    foreach ($patches as $nama => $fn) {
+        $kunci = 'patch:' . $nama;
+        if (mte_portal_one('SELECT kunci FROM mte_cpl_pengaturan WHERE kunci=?', 's', [$kunci])) {
+            continue;
+        }
+        $db = mte_portal_db();
+        $db->begin_transaction();
+        try {
+            $msg = $fn();
+            mte_portal_exec('INSERT INTO mte_cpl_pengaturan (kunci, nilai, keterangan) VALUES (?, ?, ?)', 'sss', [$kunci, date('Y-m-d H:i'), mb_substr('Patch data: ' . ($msg !== '' ? $msg : 'tidak ada perubahan'), 0, 255)]);
+            $db->commit();
+            if ($msg !== '') {
+                $hasil[] = $msg;
+            }
+        } catch (Throwable $e) {
+            $db->rollback();
+            throw $e;
+        }
+    }
+    return $hasil;
+}

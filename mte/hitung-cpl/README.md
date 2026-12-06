@@ -92,4 +92,5 @@ SOP Pengukuran dan Evaluasi Ketercapaian CPL Mahasiswa, revisi 01 (`AKRED 2027-g
 
 ## Catatan data awal
 - `seed_master.sql` membuat semester 2025/2026 Genap berstatus **terbuka** (siap diunggah). Data contoh menutup semester itu dan memuat nilai 8 mahasiswa angkatan 2025 (200 komponen).
+- Seminar Proposal dan Seminar Hasil: CPMK-1 → CP-04 dan CPMK-2 → CP-06 dengan porsi 12 : 4 pertemuan (75% : 25%), keputusan prodi 4 Desember 2026. Basis data lama diperbarui otomatis sekali oleh `mte_cpl_patch_data()` selama MK tersebut belum memiliki nilai.
 - IoT (6 CPMK, porsi 1 : 1,5 : 1 : 1 : 1 : 1,5) dan Etika Profesi (7 CPMK, 25/15/15/15/10/10/10 %) mengikuti nilai SIA semester tersebut. Etika versi awal memakai pencocokan **menurut urutan** karena label SIA mengulang nomor.

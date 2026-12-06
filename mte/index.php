@@ -14,7 +14,7 @@ $portalPath = $basePath . '/';
 $assetPath = $basePath . '/simulasi_assets';
 $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $routePath = is_string($requestPath) ? rtrim($requestPath, '/') : '';
-$adminTools = ['kelola-st' => 'kelola_st.php', 'kelola-komisi' => 'kelola_komisi.php', 'simulasi-akreditasi' => 'simulasi.php', 'hitung-cpl' => 'hitung_cpl.php'];
+$adminTools = ['kelola-st' => 'kelola_st.php', 'kelola-ttd' => 'kelola_ttd.php', 'kelola-komisi' => 'kelola_komisi.php', 'simulasi-akreditasi' => 'simulasi.php', 'hitung-cpl' => 'hitung_cpl.php'];
 if ($routePath === $basePath . '/masuk') {
     header('X-Robots-Tag: noindex, nofollow');
     define('MTE_PORTAL_ROUTED', true);
@@ -40,7 +40,12 @@ foreach ($adminTools as $tool => $legacyFile) {
         header('X-Robots-Tag: noindex, nofollow');
         define('MTE_PORTAL_ROUTED', true);
         require_once __DIR__ . '/includes/portal_lib.php';
-        $adminUser = mte_portal_require_admin($tool);
+        if ($tool === 'kelola-ttd') {
+            require_once __DIR__ . '/kelola-ttd/ttd_lib.php';
+            $adminUser = mte_ttd_require_admin_or_google();
+        } else {
+            $adminUser = mte_portal_require_admin($tool);
+        }
         require __DIR__ . '/' . $tool . '/index.php';
         exit;
     }
@@ -51,6 +56,25 @@ if ($routePath === $basePath . '/mahasiswa') {
     define('MTE_PORTAL_ROUTED', true);
     require_once __DIR__ . '/includes/portal_lib.php';
     require __DIR__ . '/mahasiswa/index.php';
+    exit;
+}
+// Portal publik verifikasi QR & persetujuan TTD digital — tanpa login admin
+if (
+    ($_GET['route'] ?? '') === 'ttd'
+    || $routePath === $basePath . '/ttd'
+    || preg_match('#^' . preg_quote($basePath, '#') . '/(?:v|ttd/verifikasi)/([A-Za-z0-9_-]+)$#', $routePath, $ttdMatch)
+    || preg_match('#^' . preg_quote($basePath, '#') . '/ttd/setuju/([A-Za-z0-9_-]+)$#', $routePath, $ttdTokenMatch)
+) {
+    if (!empty($ttdMatch[1]) && empty($_GET['v'])) {
+        $_GET['v'] = $ttdMatch[1];
+    }
+    if (!empty($ttdTokenMatch[1]) && empty($_GET['token'])) {
+        $_GET['token'] = $ttdTokenMatch[1];
+    }
+    header('X-Robots-Tag: noindex, nofollow');
+    define('MTE_PORTAL_ROUTED', true);
+    require_once __DIR__ . '/includes/portal_lib.php';
+    require __DIR__ . '/ttd/index.php';
     exit;
 }
 
